@@ -30,8 +30,10 @@
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit" class="button">Save this snapshot</button>
     </form>
-    <form method="post" action="{{ url_for('summarize_break', break_id=break.id) }}">
+    <form method="post" action="{{ url_for('summarize_search') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="break_id" value="{{ break.id }}">
+        <input type="hidden" name="sort" value="newest">
         <button type="submit" class="button secondary">Summarize saved readings with AI</button>
     </form>
     <a class="button hollow" href="{{ url_for('readings_list', break_id=break.id) }}">Saved readings for {{ break.name }}</a>
@@ -39,14 +41,11 @@
 </div>
 
 <div id="ai-summary">
-{% if summary %}
+{% if latest_insight %}
 <div class="ai-summary-box">
-    <p class="source-credit">AI summary of saved readings &middot; {{ summary.retrieved_at.strftime('%Y-%m-%d %H:%M') }} UTC &middot; model {{ summary.data_json.model_served if summary.data_json else '' }}</p>
-    <p class="ai-summary-text">{{ summary.description }}</p>
-    {% if summary.data_json and not summary.data_json.grounded %}
-    <p class="source-note"><span class="stored-chip">Check:</span> some numbers ({{ summary.data_json.unsupported_numbers | join(', ') }}) weren't found in the saved readings.</p>
-    {% endif %}
-    <p class="source-note">Built only from {{ summary.data_json.input_reading_ids | length if summary.data_json else 0 }} saved readings. <a href="{{ url_for('reading_detail', reading_id=summary.id) }}">Details</a></p>
+    <p class="source-credit">Latest AI summary &middot; {{ latest_insight.created_at.strftime('%Y-%m-%d %H:%M') }} UTC &middot; confidence {{ latest_insight.output_json.confidence }}</p>
+    <p class="ai-summary-text">{{ latest_insight.output_json.summary }}</p>
+    <p class="source-note">Built from {{ latest_insight.input_reading_ids | length }} saved readings. <a href="{{ url_for('insight_detail', generation_id=latest_insight.id) }}">Key points, sources and details</a></p>
 </div>
 {% endif %}
 </div>

@@ -140,7 +140,7 @@ def test_csrf_token_required_when_enabled(app, client, db):
     assert db.session.query(Reading).count() == 1
 
 
-# --- Break page: save, summarize, stored fallback ------------------------------
+# --- Break page: save, stored fallback ------------------------------
 
 def test_save_snapshot_route(client, db, monkeypatch, fake_panel):
     monkeypatch.setattr(main_module, "build_break_panel", lambda *a, **k: fake_panel())
@@ -152,12 +152,6 @@ def test_save_snapshot_route(client, db, monkeypatch, fake_panel):
 
 def test_save_snapshot_unknown_break_is_404(client):
     assert client.post("/break/not-a-break/save").status_code == 404
-
-
-def test_summarize_without_api_key_shows_message(client):
-    response = client.post("/break/south-jetty/summarize", follow_redirects=True)
-    assert response.status_code == 200
-    assert b"ANTHROPIC_API_KEY is not set" in response.data
 
 
 def test_break_page_uses_stored_copy_when_source_is_down(client, db, monkeypatch, fake_panel, south_jetty):

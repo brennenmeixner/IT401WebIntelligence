@@ -21,6 +21,11 @@ def search_session_id():
     return session.setdefault("search_sid", uuid.uuid4().hex)
 
 
+def search_params_from(form):
+    """Search values from a submitted form, for a link back to that search."""
+    return {k: form[k] for k in ("q", "break_id", "source", "kind", "date_from", "date_to", "sort") if form.get(k)}
+
+
 def register_search_routes(app):
     @app.route("/search")
     def search():

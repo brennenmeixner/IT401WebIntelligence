@@ -925,3 +925,5 @@ a:hover { color: var(--red-dark); }
 .readings-filter-row input { margin-bottom: 0; }
 .search-actions { margin-top: 12px; }
 .search-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ai-summarize-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 8px 0 16px; }
+.ai-summarize-form .button { margin: 0; }

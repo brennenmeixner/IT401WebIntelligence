@@ -14,6 +14,7 @@ from extensions import csrf, db, migrate
 from routes.main import register_routes
 from routes.readings import register_reading_routes
 from routes.search import register_search_routes
+from routes.insights import register_insight_routes
 
 
 def register_error_handlers(app):
@@ -63,6 +64,7 @@ def create_app(config_name=None):
     register_routes(app)
     register_reading_routes(app)
     register_search_routes(app)
+    register_insight_routes(app)
     register_error_handlers(app)
     register_commands(app)
 

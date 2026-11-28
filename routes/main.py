@@ -1,6 +1,6 @@
 from flask import abort, current_app, flash, redirect, render_template, request, url_for
 
-from services.ai_service import generate_break_summary, latest_summary
+from services.ai_service import latest_generation
 from services.breaks_service import ALL_REGIONS, ANY_WIND, filter_breaks, find_break, load_breaks
 from services.forecast_service import build_break_panel
 from services.reading_service import count_readings, save_panel_snapshot, stored_fallbacks
@@ -80,7 +80,7 @@ def register_routes(app):
         return render_template(
             "break_detail.html",
             not_found=False,
-            summary=latest_summary(match["id"]),
+            latest_insight=latest_generation(match["id"]),
             **panel,
         )
 
@@ -90,17 +90,6 @@ def register_routes(app):
         outcome = save_panel_snapshot(match, _fetch_panel(match))
         flash(outcome["message"], "success" if outcome["ok"] else "alert")
         return redirect(url_for("break_detail", break_id=break_id))
-
-    @app.route("/break/<break_id>/summarize", methods=["POST"])
-    def summarize_break(break_id):
-        match = _find_break_or_404(break_id)
-        outcome = generate_break_summary(
-            match,
-            api_key=current_app.config.get("ANTHROPIC_API_KEY"),
-            model=current_app.config["ANTHROPIC_MODEL"],
-        )
-        flash(outcome.message, "success" if outcome.ok else "alert")
-        return redirect(url_for("break_detail", break_id=break_id) + "#ai-summary")
 
     @app.context_processor
     def inject_reading_count():

@@ -112,6 +112,14 @@
     {% else %}{{ pagination.total }} reading{{ '' if pagination.total == 1 else 's' }} match these filters.{% endif %}
     Showing {{ pagination.first }} to {{ pagination.last }}, sorted by {{ sorts[sort]|lower }}.
 </p>
+<form method="post" action="{{ url_for('summarize_search') }}" class="ai-summarize-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% for key, value in params.items() if value %}
+    <input type="hidden" name="{{ key }}" value="{{ value }}">
+    {% endfor %}
+    <button type="submit" class="button secondary">Summarize these results with AI</button>
+    <small>Sends the top {{ [pagination.total, 10]|min }} result{{ '' if pagination.total == 1 else 's' }} (not the whole database) to Claude.</small>
+</form>
 <table class="wave-table readings-table">
     <thead>
         <tr><th>#</th><th>Reading</th><th>Break</th><th>Source</th><th>Kind</th><th>Retrieved (UTC)</th></tr>

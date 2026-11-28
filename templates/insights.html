@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}AI summaries — Crowdsurf{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div class="page-head-copy">
+        <h1 class="display-h1 display-h1-md">AI summaries</h1>
+        <p class="body-copy body-copy-sm">
+            Every AI summary attempt, newest first, including failed and rejected ones (telemetry).
+            Start one from the <a href="{{ url_for('search') }}">search page</a> or a break page.
+        </p>
+    </div>
+</div>
+
+{% set status_class = {"ok": "kind-observation", "flagged": "kind-note", "rejected": "kind-summary", "failed": "kind-summary"} %}
+
+{% if rows is none %}
+<div class="empty-state">
+    <p class="empty-title">AI summaries are temporarily unavailable.</p>
+    <p class="empty-copy">The database couldn't be reached. Please try again in a minute.</p>
+</div>
+{% elif not rows %}
+<div class="empty-state">
+    <p class="empty-title">No AI summaries yet.</p>
+    <p class="empty-copy"><a href="{{ url_for('search') }}">Search</a>, then click "Summarize these results with AI".</p>
+</div>
+{% else %}
+<p class="source-note">
+    {% for status, n in totals.by_status.items() %}{{ n }} {{ status }}{{ " · " if not loop.last }}{% endfor %}
+    · average time {{ (totals.avg_latency_ms or 0)|round|int }} ms
+    · {{ totals.helpful }} of {{ totals.rated }} rated helpful
+</p>
+<table class="wave-table readings-table">
+    <thead>
+        <tr><th>#</th><th>When (UTC)</th><th>Search</th><th>Status</th><th>Summary</th><th>Records</th><th>Time</th><th>Helpful</th></tr>
+    </thead>
+    <tbody>
+        {% for g in rows %}
+        <tr>
+            <td><a href="{{ url_for('insight_detail', generation_id=g.id) }}">{{ g.id }}</a></td>
+            <td>{{ g.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+            <td>{{ g.query or "(filters only)" }}{% if g.break_id %} <span class="filter-chip">{{ breaks[g.break_id].name if g.break_id in breaks else g.break_id }}</span>{% endif %}</td>
+            <td><span class="kind-chip {{ status_class.get(g.status, '') }}">{{ g.status }}</span></td>
+            <td><small>{{ g.output_json.summary|truncate(140) if g.output_json else (g.error_type or "failed validation") }}</small></td>
+            <td>{{ (g.input_reading_ids or [])|length }}</td>
+            <td>{{ g.latency_ms ~ " ms" if g.latency_ms is not none else "—" }}</td>
+            <td>{{ "yes" if g.helpful is sameas true else "no" if g.helpful is sameas false else "—" }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endif %}
+{% endblock %}
