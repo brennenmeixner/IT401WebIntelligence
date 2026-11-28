@@ -389,16 +389,17 @@ results useful?). *Recall* = relevant records found ÷ all relevant records (did
 
 ## Screenshots
 
-> **To do (Brennen):** capture from the running app on MySQL (no `.env`, usernames or hosts visible) and
-> save into `docs/screenshots/` with these names.
+Captured from the running app on the real MySQL data (2026-11-28).
 
-- Search form: `a4-search-form.png`
-- Results for a keyword: `a4-search-results.png`
-- Filtered results with chips: `a4-search-filtered.png`
-- Sorted / ranked results: `a4-search-sorted.png`
-- Pagination (page 2): `a4-search-page2.png`
-- No-results state: `a4-search-no-results.png`
-- Search history / telemetry: `a4-search-history.png`
+| Screenshot | Shows |
+|---|---|
+| ![Search form](docs/screenshots/a4-search-form.png) | Before searching: the form, sort and filters, and the "Enter a keyword to begin" state. |
+| ![Results](docs/screenshots/a4-search-results.png) | `rincon`: 24 results, "Showing 1 to 10", ranked by best match, page 1 of 3. |
+| ![Filtered](docs/screenshots/a4-search-filtered.png) | `wave` filtered to Oxnard Shores observations, with removable chips and "Clear filters". |
+| ![Sorted](docs/screenshots/a4-search-sorted.png) | `buoy` sorted Newest first. |
+| ![Page 2](docs/screenshots/a4-search-page2.png) | `rincon` page 2: "Showing 11 to 20"; Previous and Next keep the query. |
+| ![No results](docs/screenshots/a4-search-no-results.png) | `tsunami`: the no-results state with suggestions. |
+| ![History](docs/screenshots/a4-search-history.png) | `/search/history`: telemetry totals, filters, result counts and an opened result (#108 at rank 1). |
 
 A3 screenshots (persistence and CRUD) remain in `docs/screenshots/a3-*.png`.
 
