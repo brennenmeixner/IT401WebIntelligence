@@ -95,5 +95,5 @@
 </dl>
 
 <h2 class="h4">Structured output (validated JSON)</h2>
-<pre class="raw-json">{{ g.output_json|tojson(indent=2) if g.output_json else "null (nothing passed validation)" }}</pre>
+<pre class="raw-json raw-json-full">{{ g.output_json|tojson(indent=2) if g.output_json else "null (nothing passed validation)" }}</pre>
 {% endblock %}
