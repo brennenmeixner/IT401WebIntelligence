@@ -110,6 +110,11 @@ for TF, and recency is a context signal.
 `ILIKE` matches inside words ("swell" in "groundswell"), it runs on the SQLite test database too, and
 the ranking stays fully explainable. FULLTEXT is in Future Work.
 
+**Current limitations of this method:** matching is by substring, so it has no synonyms or stemming
+("swell" doesn't find buoy readings that say "waves", and "on" also matches "onshore"); the weights are
+hand-picked rules, not learned; and `ILIKE '%word%'` can't use an index, so every search scans the table.
+The evaluation below measures these limits on real data; Known Limitations lists them all.
+
 ## Search Telemetry
 
 **Recorded** (`search_events`, one row per completed search, never for an empty visit or a page turn):
@@ -366,6 +371,14 @@ results useful?). *Recall* = relevant records found ÷ all relevant records (did
 | 4 | `south jetty tide` | 6 | 7 | Yes, the 6 tide readings are ranks 1–6 | #14 (AI summary, rank 7) | 0 | 0.86 | 1.00 |
 | 5 | `offshore` | 4 | 1 | No relevant result at all | #40 (example entry) | 4 | 0.00 | 0.00 |
 | 6 | `wave` (kind=observation, break=Oxnard Shores) | 2 | 1 | Yes | 0 | 1 (#75, realtime feed) | 1.00 | 0.50 |
+
+**Results returned** (reading ids in rank order, top 10):
+1. `rincon`: 114, 108, 117, 116, 115, 113, 112, 111, 110, 109 (14 more on pages 2 and 3)
+2. `swell`: 108, 98, 87, 77, 67, 57, 42, 28, 41, 27 (3 more)
+3. `buoy`: 115, 105, 95, 84, 74, 64, 49, 35, 22, 9 (3 more)
+4. `south jetty tide`: 62, 61, 47, 7, 46, 6, 14
+5. `offshore`: 40
+6. `wave` (Oxnard Shores, observation): 74
 
 **Discussion:**
 - **Precision was high** (1.00 on four queries): when a record contains the words, it is usually what the
