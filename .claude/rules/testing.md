@@ -32,7 +32,7 @@
   `tests/test_ai_service.py`). Same for any new model call.
 - Test: no data means no API call; output saved with model / prompt / metadata; output that
   fails validation (e.g. made-up numbers) is flagged; every API error class shows a
-  friendly message and saves nothing; the context stays bounded (size cap).
+  friendly message and saves no output (a `failed` telemetry row is fine); the context stays bounded (size cap).
 - An evaluation of real outputs (groundedness, accuracy, usefulness) is a script or a
   documented manual check on real data, never part of pytest.
 

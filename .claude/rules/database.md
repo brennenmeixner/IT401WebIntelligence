@@ -55,9 +55,9 @@ The DB constraint is the second layer of protection if two requests race.
 
 ## Current tables
 `readings` (A3; AI summaries are rows with `kind="summary"` and metadata in `data_json`) and
-`search_events` (A4 telemetry, FK `selected_reading_id` → `readings.id`, SET NULL). New A5
-telemetry (feature used, processing time, outcome) goes in a new table via a reviewed
-migration, applied to MySQL only with the tunnel open.
+`search_events` (A4 telemetry, FK `selected_reading_id` → `readings.id`, SET NULL). `ai_generations`
+(A5, migration `4757c99c2536`): one row per AI summary attempt, holding the validated output and
+its telemetry (request, input reading ids, model, prompt version, tokens, latency, status, feedback).
 
 ## CRUD
 Create (`db.session.add` + commit), Read (select/order/`db.session.get`),
