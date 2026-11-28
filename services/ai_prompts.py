@@ -16,7 +16,7 @@ from html import escape
 from models.reading import KIND_NOTE, KIND_SUMMARY
 from services.source_registry import SOURCE_LABELS
 
-PROMPT_VERSION = "search-summary-v2"
+PROMPT_VERSION = "search-summary-v3"  # v3: states the missing_information limit (v2 answers broke it)
 MAX_RECORDS = 10        # the top-ranked search results only, never the whole table
 MAX_RECORD_CHARS = 300  # longest real description is ~900 chars (tide lists)
 
@@ -47,7 +47,8 @@ no buoy reading, no wind, readings older than a day) in missing_information.
 "low" if records are few, old or conflicting; otherwise "medium".
 - Describe the conditions; do not tell the surfer whether to go.
 - Plain text in every field: no HTML, no markdown.
-- summary: 2 to 4 sentences. key_points: 1 to 5 short points."""
+- summary: 2 to 4 sentences. key_points: 1 to 5 short points. \
+missing_information: at most 5 short items, most important first."""
 
 OUTPUT_SCHEMA = {
     "type": "object",

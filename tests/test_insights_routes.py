@@ -35,7 +35,7 @@ def test_summarize_shows_structured_result(app, client, db, south_jetty, fake_pa
     assert "AI summary saved." in html
     assert "Buoy and forecast both show small surf." in html
     assert f'/readings/{first.id}' in html                   # citation links to the record
-    assert "search-summary-v2" in html and "Records sent to the model" in html
+    assert ai_service.PROMPT_VERSION in html and "Records sent to the model" in html
     assert "Was this summary helpful?" in html
 
 

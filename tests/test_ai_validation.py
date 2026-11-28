@@ -28,6 +28,9 @@ def test_extra_fields_are_dropped():
 def test_numbers_must_come_from_the_context():
     assert find_unsupported_numbers("Waves 5.9 ft at 7 s.", CONTEXT) == []
     assert find_unsupported_numbers("Waves 8.5 ft.", CONTEXT) == [8.5]
+    # Found in the real evaluation: a range's hyphen is not a minus sign.
+    assert find_unsupported_numbers("11-12 s at 19:20-19:21", "12 s, 11 s, 19:20, 19:21") == []
+    assert find_unsupported_numbers("low -0.8 ft", "low -0.8 ft") == []
     _, errors, unsupported = check(good(summary="Waves 8.5 ft."))
     assert errors == [] and unsupported == [8.5]
 

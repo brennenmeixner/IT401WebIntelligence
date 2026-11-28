@@ -21,7 +21,9 @@ MAX_POINT_CHARS = 300
 MAX_POINTS = 5
 MAX_MISSING = 6
 
-NUMBER_RE = re.compile(r"-?\d+(?:\.\d+)?")
+# A "-" is a minus sign only when no digit comes right before it, so ranges
+# like "11-12 s" or "19:20-19:21" read as 12 and 19, not -12 and -19.
+NUMBER_RE = re.compile(r"(?<!\d)-?\d+(?:\.\d+)?")
 # Tags like <b> or <script, or a javascript: link. Model text is always
 # escaped by Jinja too; this rejects it before it is even stored.
 MARKUP_RE = re.compile(r"<\s*/?\s*[a-z!]|javascript:", re.IGNORECASE)
