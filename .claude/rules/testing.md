@@ -27,5 +27,14 @@
 - Evaluation scripts (`scripts/run_search_eval.py`) use the real database and
   are never part of pytest.
 
+## What to test for A5 (intelligence)
+- Never call the real Claude API in tests: monkeypatch `ai_service._call_claude` (see
+  `tests/test_ai_service.py`). Same for any new model call.
+- Test: no data means no API call; output saved with model / prompt / metadata; output that
+  fails validation (e.g. made-up numbers) is flagged; every API error class shows a
+  friendly message and saves nothing; the context stays bounded (size cap).
+- An evaluation of real outputs (groundedness, accuracy, usefulness) is a script or a
+  documented manual check on real data, never part of pytest.
+
 ## When a test fails
 Read the failure first. Identify the failing line. Change one thing. Re-run.

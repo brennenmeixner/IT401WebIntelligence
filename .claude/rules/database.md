@@ -53,6 +53,12 @@ connect, tell him to check that the tunnel is open and `.env` is correct.
 3. Add and commit inside try/except; rollback on error; friendly message.
 The DB constraint is the second layer of protection if two requests race.
 
+## Current tables
+`readings` (A3; AI summaries are rows with `kind="summary"` and metadata in `data_json`) and
+`search_events` (A4 telemetry, FK `selected_reading_id` → `readings.id`, SET NULL). New A5
+telemetry (feature used, processing time, outcome) goes in a new table via a reviewed
+migration, applied to MySQL only with the tunnel open.
+
 ## CRUD
 Create (`db.session.add` + commit), Read (select/order/`db.session.get`),
 Update (get, change fields, commit), Delete (get, `db.session.delete`, commit).

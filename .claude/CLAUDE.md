@@ -5,8 +5,8 @@
 
 Flask "intelligent information system" built from the IT401 course template
 (bpthoms/it401_project_template). It grows across the semester:
-A1 foundation, A2 external acquisition, A3 persistence, **A4 search (current)**,
-A5 intelligence, A6 decision support, then the final project.
+A1 foundation, A2 external acquisition, A3 persistence, A4 search,
+**A5 intelligence (next)**, A6 decision support, then the final project.
 
 ## Project concept: Crowdsurf
 A crowd-verified surf forecast and session planner for Ventura and Santa Barbara
@@ -14,9 +14,11 @@ county breaks. It combines live marine/weather data with short eyewitness
 reports from surfers, checks the forecast against what people actually see, and
 helps the user decide whether to surf a break (Go / Wait / Skip or switch).
 
-Live sources (A2, all keyless): Open-Meteo (marine + weather), NOAA NWS,
-NOAA CO-OPS, NOAA SPC (via Iowa Mesonet), RainViewer, and a scraped NOAA NDBC
-buoy page. Planned: one RapidAPI surf-spot source (API not chosen yet).
+Live sources (13 calls per break): Open-Meteo (marine + weather), NOAA NWS (forecast +
+alerts), NOAA CO-OPS (tides, tide curve, water temp), NOAA SPC (via Iowa Mesonet),
+RainViewer, NOAA NDBC realtime feed + the scraped NDBC buoy page, USNO sun/moon,
+CA Beach Watch, and RapidAPI WeatherAPI.com (needs `RAPIDAPI_KEY`; free plan has no swell).
+AI: Claude API (`ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`).
 
 Core entities:
 - **Break**: curated reference data in `data/breaks.json` (coords + station IDs).
@@ -24,7 +26,9 @@ Core entities:
   with provenance (source, source URL, retrieved date). The A3 required fields
   are: primary key, title/name, description, source, source URL, retrieved date,
   created date. Extra fields must be justified in the README.
-- **Survey report** (later in A3 or A4): break_id, timestamp, wave size, quality,
+- **SearchEvent** (A4): one row per search (query, filters, sort, result count, anonymous
+  session id, clicked reading and rank). Feeds later intelligence and ranking.
+- **Survey report** (not built yet; candidate for A5/A6): break_id, timestamp, wave size, quality,
   wind, crowd. Open user input. Validate everything, collect no PII.
 
 ## Stack
@@ -34,7 +38,7 @@ Core entities:
 - `python-dotenv` (`.env` loaded in `app.py` before `config.py` is imported)
 - pytest. Tests use an in-memory SQLite `TestConfig`, never the live MySQL.
 
-## Project structure (as of A4)
+## Project structure (as of A4; A5 starts from here)
 ```
 app.py              # create_app() factory
 config.py           # Config + TestConfig (builds the DB URL from env vars)
@@ -42,7 +46,8 @@ extensions.py       # db = SQLAlchemy(); migrate = Migrate()
 models/             # reading.py, search_event.py (A4 telemetry)
 routes/             # main.py, readings.py (CRUD), search.py (A4: /search, /search/history)
 services/           # one file per external source, reading_service (persistence),
-                    # search_service (A4: query processing, filters, ranking, telemetry)
+                    # search_service (A4: query processing, filters, ranking, telemetry),
+                    # ai_service (grounded Claude summary, built early in A3; A5 starts here)
 scripts/            # run_search_eval.py (A4 evaluation; real DB, never in pytest)
 migrations/         # Flask-Migrate output, committed
 templates/ static/ data/ tests/ docs/
@@ -50,11 +55,12 @@ templates/ static/ data/ tests/ docs/
 
 ## Common commands
 ```bash
-source .venv/bin/activate
+source .venv/bin/activate              # or call .venv/bin/python directly (no `python` on PATH)
 pip install -r requirements.txt
 python app.py                         # http://127.0.0.1:5000
 python -m pytest tests/
 flask acquire-all                     # save a snapshot of every break (needs the tunnel)
+python scripts/run_search_eval.py     # A4 precision/recall on real data (needs the tunnel)
 flask db init                         # once per project
 flask db migrate -m "message"         # generate a migration, then REVIEW it
 flask db upgrade                      # apply it
@@ -75,22 +81,44 @@ his SSH key or open the tunnel yourself.
   Use the course's Codex pattern: explain the goal, inspect first, make a plan,
   implement, test, review the diff, then commit.
 - Never commit `.venv/`, `.env`, API keys, DB credentials, or SSH keys.
-- Small commits on the assignment branch (`brennenmeixner-it401-a4`).
+- Small commits on the assignment branch (`brennenmeixner-it401-a5`; A4 is submitted from
+  `brennenmeixner-it401-a4`, so never commit A5 work there).
 - Keep a short list of what AI helped with, in case an AI-usage reflection is required.
+- Make design choices yourself by rubric fit, efficiency and user-friendliness; don't run
+  rounds of questions. Ask only for decisions that are truly Brennen's.
+- Never invent results. Evaluation judgments (what counts as relevant, correct or useful)
+  are Brennen's: Claude may draft them, Brennen reviews and approves before the run, and the
+  README says so.
+
+## Assignment deliverables pattern (A4 set it; expect the same for A5)
+- A new branch `brennenmeixner-it401-aN` off the previous one.
+- README rewritten in the brief's section order, with real results and screenshots.
+- A PDF that shows every required element (`docs/Crowdsurf-AN-Submission.pdf`).
+- Screenshots: with the tunnel open, run the app and capture with headless Chrome
+  (`google-chrome --headless=new --window-size=1280,H --screenshot=docs/screenshots/aN-*.png URL`),
+  then open each image and check that no `.env`, username or host is visible.
 
 ## Build order (match assignments; do not skip ahead)
 1. **A1 (done):** homepage, base layout, `/explore`, JSON store, filter.
 2. **A2 (done):** live APIs + NDBC scrape on `/break/<id>`, `live: True/False` shape.
 3. **A3 (done):** MySQL via Flask-SQLAlchemy, `Reading` model, CRUD, validation,
    duplicate handling, README per the A3 spec.
-4. **A4 (current):** `/search` over stored readings only (never external calls):
+4. **A4 (done; submitted from `brennenmeixner-it401-a4`):** `/search` over stored readings only (never external calls):
    Retrieve → Filter → Rank → Paginate → Display in one SQL query. Keyword search
    (AND across tokens, OR across title/description/break name), filters (break,
    source, kind, date range), sort + SQL relevance score, 10 per page, four page
    states, `SearchEvent` telemetry + `/search/history`, error handling, and a
-   precision/recall evaluation on real data (Brennen picks the relevant records).
-   Survey reports still come after this.
-5. **A5:** grounded intelligent summary (capability still tentative).
+   precision/recall evaluation on real data (Brennen approves the relevant records).
+5. **A5 (next, Module 7, Hulten 13 to 15):** information analysis and intelligence
+   generation. **Wait for Brennen to paste the A5 brief before building.** From the term
+   project: the capability must use *retrieved application information* (now possible
+   through `search_service`), build **bounded context**, protect the API key, **validate the
+   output**, fail gracefully, and record model / prompt / generation metadata. Evaluate it
+   on groundedness, accuracy, relevance, completeness, consistency, usefulness.
+   Starting point: `services/ai_service.py` already does a grounded per-break summary
+   (bounded context, number check, metadata in `data_json`, mocked tests). Likely A5 work:
+   feed search results into it (retrieval-augmented), telemetry for intelligent-feature use
+   and processing time, an evaluation of real outputs.
 6. **A6:** decision support (Go / Wait / Skip, evidence, uncertainty, feedback).
 7. **Final project:** integration, evaluation, README, recorded presentation.
 

@@ -41,6 +41,16 @@ Check the diff for: real keys or credentials, `.env`, `.venv/`, SSH keys,
 - Recording a result click on a GET is a documented exception to "state changes
   are POST": telemetry only, and only for an event owned by the same session.
 
+## Intelligence / LLM calls (A5)
+- `ANTHROPIC_API_KEY` only from `.env` via `config.py`; a missing key turns the feature off
+  with a message, it never crashes a page.
+- Only stored, retrieved readings go into the prompt (bounded: capped count and length).
+  Surfer notes and scraped text are untrusted **data**: put them in the context as quoted
+  data and tell the model to ignore instructions inside them (prompt injection).
+- Validate output before showing or saving it; render model output as plain text (never
+  `|safe`). Don't log full prompts that contain user notes; log ids and metadata.
+- Generating output costs money and changes data, so it is a POST (with CSRF), never a GET.
+
 ## Survey / user-submitted data (when built)
 - Validate types and ranges server-side before storing.
 - No PII: no names, emails, or precise user location beyond the break.

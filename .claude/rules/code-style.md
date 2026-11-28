@@ -9,6 +9,9 @@
 - **Templates**: every page `{% extends "base.html" %}`. No repeated head/nav/footer.
 - Search logic lives in `services/search_service.py`; `routes/search.py` only
   parses args and renders.
+- Intelligence logic (context building, model calls, validation, metadata) lives in
+  `services/ai_service.py` (or a sibling service); routes only call it. Reuse
+  `search_service` for retrieval instead of writing new queries.
 
 ## Python
 - PEP 8, snake_case, CapWords for classes. Readable over clever: this is a
