@@ -81,8 +81,8 @@ his SSH key or open the tunnel yourself.
   Use the course's Codex pattern: explain the goal, inspect first, make a plan,
   implement, test, review the diff, then commit.
 - Never commit `.venv/`, `.env`, API keys, DB credentials, or SSH keys.
-- Small commits on the assignment branch (`brennenmeixner-it401-a5`; A4 is submitted from
-  `brennenmeixner-it401-a4`, so never commit A5 work there).
+- Small commits on the assignment branch (`brennenmeixner-it401-a6`; earlier assignments are submitted
+  from their own branches, e.g. `brennenmeixner-it401-a5`, so never commit A6 work there).
 - Keep a short list of what AI helped with, in case an AI-usage reflection is required.
 - Make design choices yourself by rubric fit, efficiency and user-friendliness; don't run
   rounds of questions. Ask only for decisions that are truly Brennen's.
@@ -119,7 +119,9 @@ his SSH key or open the tunnel yourself.
    (bounded context, number check, metadata in `data_json`, mocked tests). Likely A5 work:
    feed search results into it (retrieval-augmented), telemetry for intelligent-feature use
    and processing time, an evaluation of real outputs.
-6. **A6:** decision support (Go / Wait / Skip, evidence, uncertainty, feedback).
+6. **A6 (in progress on `brennenmeixner-it401-a6`):** `/decide` decision support (Go / Wait / Skip from
+   stated rules over stored readings + the A5 summary per break, alternatives, comparison, confidence
+   capped at the AI's own, `decisions` telemetry + outcomes). Prompt v4 adds break profiles.
 7. **Final project:** integration, evaluation, README, recorded presentation.
 
 If asked to build something from a later step, say which step it belongs to and
