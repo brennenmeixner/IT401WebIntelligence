@@ -44,7 +44,7 @@ def test_reload_does_not_log_twice(client, db, data):
 def test_criteria_are_stored(client, db, data):
     decision_id, page = show(client, "?size=big&ignore_wind=1")
     assert db.session.get(Decision, decision_id).criteria_json == {"size": "big", "ignore_wind": True}
-    assert b"ignored (your choice)" in page.data
+    assert b'name="ignore_wind" value="1" checked' in page.data
 
 
 def test_no_data_page(client, db):

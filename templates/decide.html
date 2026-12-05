@@ -54,7 +54,7 @@
                 {% endfor %}
             </select>
         </label>
-        <label class="decide-check"><input type="checkbox" name="ignore_wind" value="1"{% if criteria.ignore_wind %} checked{% endif %}> Ignore the wind limit</label>
+        <label class="decide-check"><input type="checkbox" name="ignore_wind" value="1"{% if criteria.ignore_wind %} checked{% endif %}> Ignore the wind limit (strong wind won't count against a break)</label>
         <div class="readings-filter-actions"><button type="submit" class="button">Update recommendation</button></div>
     </div>
     {% if d %}<p class="source-note">Shown {{ d.created_at.strftime('%Y-%m-%d %H:%M') }} UTC (recommendation #{{ d.id }}). Updating builds a new one from the latest saved data.</p>{% endif %}
@@ -249,8 +249,9 @@
 <h2 class="h4">How this works</h2>
 <ul class="source-note">
     <li><strong>Score:</strong> waves in your size range +2 (else −2), swell period 10 s or more +1 (else −1), wind 12 kt or less +2 (else −2),
-        an active NWS alert −3, AI forecast check agrees +1 / disagrees −1. A missing reading scores 0 and is shown as missing.</li>
-    <li><strong>Confidence</strong> describes the evidence, not the surf. High: an AI summary from the last 24 h with medium/high confidence, the forecast agrees with the buoy,
+        an active NWS alert −3, AI forecast check agrees +1 / disagrees −1. A missing reading scores 0 and is shown as missing.
+        With "ignore the wind limit", wind over 12 kt scores 0 instead of −2. Equal scores keep the breaks.json order.</li>
+    <li><strong>Confidence</strong> describes the evidence, not the surf. High: an AI summary from the last 24 h that itself has high confidence, the forecast agrees with the buoy,
         readings 3 h old or less, nothing missing. Low: no recent AI summary, AI confidence low, forecast and buoy disagree, readings over 12 h old, or 2+ factors missing.
         Unknown: no wave or wind readings (no verdict). Otherwise medium.</li>
     <li>Rincon and South Jetty share one buoy, and the wave and wind values are model forecasts for each break's coordinates. Check the water yourself; conditions change fast.</li>

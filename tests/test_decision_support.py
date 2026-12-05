@@ -70,11 +70,12 @@ def test_ranks_breaks_and_explains_with_evidence(db, two_breaks):
     assert any("more wind" in c for c in alt["cons"])
 
 
-def test_ignore_wind_changes_the_ranking_inputs(db, two_breaks):
+def test_ignore_wind_only_stops_strong_wind_counting_against(db, two_breaks):
     result = ds.build_decision(two_breaks, {"size": "medium", "ignore_wind": True})
-    rincon = next(o for o in result["options"] if o["break_id"] == "rincon")
-    assert {f["key"]: f for f in rincon["factors"]}["wind"]["status"] == "ignored"
-    assert rincon["score"] == 3
+    by_id = {o["break_id"]: o for o in result["options"]}
+    assert {f["key"]: f for f in by_id["rincon"]["factors"]}["wind"]["status"] == "ignored"
+    assert by_id["rincon"]["score"] == 3                       # 22 kt no longer costs -2
+    assert by_id["south-jetty"]["score"] == 5                  # light wind still counts +2
 
 
 def test_alert_pulls_a_go_down(db, south_jetty, fake_panel):
@@ -110,6 +111,12 @@ def test_confidence_low_rules(db, two_breaks, kwargs, reason):
     summary(db, "south-jetty", **kwargs)
     p = next(o for o in ds.build_decision(two_breaks, MEDIUM)["options"] if o["break_id"] == "south-jetty")
     assert p["confidence"] == "low" and any(reason in r for r in p["confidence_reasons"])
+
+
+def test_confidence_never_exceeds_the_ai_summary(db, two_breaks):
+    summary(db, "south-jetty", check="agrees", confidence="medium")
+    p = ds.build_decision(two_breaks, MEDIUM)["primary"]
+    assert p["confidence"] == "medium" and any("rated its confidence medium" in r for r in p["confidence_reasons"])
 
 
 def test_confidence_medium_names_what_is_short(db, two_breaks):

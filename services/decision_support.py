@@ -126,9 +126,11 @@ def _score_factors(values, summary, criteria):
                                f"{period:g} s is {'long enough for' if ok else 'too short for'} clean, powerful waves."))
 
     wind, src = values["wind_kt"]
-    if criteria["ignore_wind"]:
-        factors.append(_factor("wind", "Wind", wind, "kt", "ignored (your choice)", "ignored", 0, src,
-                               "You chose to ignore wind."))
+    # Ignoring wind only stops strong wind counting against a break; light wind still helps
+    # (the first version scored ignored wind as 0, which made "ignore wind" lower every score).
+    if criteria["ignore_wind"] and wind is not None and wind > MAX_WIND_KT:
+        factors.append(_factor("wind", "Wind", wind, "kt", f"<= {MAX_WIND_KT} kt (ignored: your choice)", "ignored", 0, src,
+                               f"{wind:g} kt is over {MAX_WIND_KT} kt, but you chose to ignore wind."))
     elif wind is None:
         factors.append(_factor("wind", "Wind", None, "kt", f"<= {MAX_WIND_KT} kt", "missing", 0, None,
                                "No stored wind forecast for this break."))
@@ -179,8 +181,8 @@ def _confidence(verdict, factors, summary, age_h):
     low:     no A5 summary in the last 24 h, the summary's own confidence is
              low, forecast and buoy disagree, readings older than 12 h, or 2+
              factors missing.
-    high:    summary confidence medium/high, forecast agrees, readings <= 3 h
-             old, nothing missing, and the summary passed the number check.
+    high:    the summary's own confidence is high, forecast agrees, readings
+             <= 3 h old, nothing missing, and the summary passed the number check.
     medium:  everything else.
     """
     if verdict is None:
@@ -201,6 +203,12 @@ def _confidence(verdict, factors, summary, age_h):
         return "low", low
 
     short = []  # summary exists and its confidence is medium/high here (else low above)
+    # Never more sure than the AI summary itself (the first version allowed high on an AI
+    # "medium", while the AI was pointing out that the buoy wave reading was days old).
+    if summary["confidence"] != "high":
+        gap = summary["missing_information"][0] if summary["missing_information"] else None
+        short.append(f"the AI summary rated its confidence {summary['confidence']}"
+                     + (f" (top gap it names: {gap})" if gap else ""))
     if summary["forecast_check"] != "agrees":
         short.append(f"the forecast check is {summary['forecast_check'].replace('_', ' ')}")
     if age_h is None or age_h > HIGH_MAX_AGE_H:
