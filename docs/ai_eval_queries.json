@@ -1,0 +1,18 @@
+[
+  {"name": "typical-break", "args": {"q": "rincon"},
+   "why": "Typical request: one break. The newest Rincon snapshot ranks first, so the model should compare the Open-Meteo forecast with the NDBC buoy and give a forecast_check. Also picks up example entry #40 only if it ranks in the top 10."},
+  {"name": "break-page-button", "args": {"break_id": "south-jetty", "sort": "newest"},
+   "why": "The break page's Summarize button: filters only, no words. South Jetty has 4 snapshots, so the newest 10 records may span two times; the model must not merge them."},
+  {"name": "cross-break-observations", "args": {"q": "wave", "kind": "observation"},
+   "why": "Observations from several breaks and no forecasts. Should keep breaks apart and answer forecast_check = not_enough_data (no forecast to compare)."},
+  {"name": "forecast-only-topic", "args": {"q": "swell"},
+   "why": "Only Open-Meteo forecasts say 'swell' (buoys say 'waves'; A4 finding). Should say buoy data is missing rather than invent an observation."},
+  {"name": "narrow-numeric", "args": {"q": "tide", "break_id": "oil-piers"},
+   "why": "Tide readings full of exact numbers (2.166 ft, 15:36). Tests the number-grounding check and copying numbers exactly."},
+  {"name": "thin-records", "args": {"q": "alert"},
+   "why": "NWS alert readings only say '2 active alert(s)' with no details. The model should list the missing alert details instead of guessing what the alerts are."},
+  {"name": "stale-data", "args": {"q": "rincon", "date_to": "2026-11-02"},
+   "why": "Only the 2026-11-02 Rincon snapshot, weeks old. Confidence should be low and the age called out. (Example entry #40 is from the same day but ranks below the top 10, so it is not sent.)"},
+  {"name": "empty-retrieval", "args": {"q": "glassy"},
+   "why": "A real surf word that no stored record contains (zero results). Must not call the API; shows the 'nothing to summarize' message. ('offshore' was the first choice, but example entry #40 says 'light offshore', so it returns 1 record.)"}
+]

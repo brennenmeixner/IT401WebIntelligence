@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block title %}Decision history — Crowdsurf{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div class="page-head-copy">
+        <h1 class="display-h1 display-h1-md">Decision history</h1>
+        <p class="body-copy body-copy-sm">
+            Every recommendation shown and what was done with it (decision telemetry), newest first.
+            Used to check whether the recommendations and their confidence labels match what surfers actually choose.
+        </p>
+    </div>
+    <div class="page-head-meta"><a href="{{ url_for('decide') }}" class="button">New recommendation</a></div>
+</div>
+
+{% macro name(b) %}{{ breaks[b].name if b in breaks else (b or "—") }}{% endmacro %}
+
+{% if rows is none %}
+<div class="empty-state">
+    <p class="empty-title">Decision history is temporarily unavailable.</p>
+    <p class="empty-copy">The database couldn't be reached. Please try again in a minute.</p>
+</div>
+{% elif not rows %}
+<div class="empty-state">
+    <p class="empty-title">No recommendations shown yet.</p>
+    <p class="empty-copy">Open <a href="{{ url_for('decide') }}">Decide</a> to get the first one.</p>
+</div>
+{% else %}
+<div class="decide-stats">
+    <div><strong>{{ totals.total }}</strong> shown</div>
+    <div><strong>{{ totals.decided }}</strong> decided</div>
+    <div><strong>{{ totals.by_action.get('accepted', 0) }}</strong> accepted · <strong>{{ totals.by_action.get('alternative', 0) }}</strong> alternative · <strong>{{ totals.by_action.get('rejected', 0) }}</strong> rejected</div>
+    <div><strong>{{ ((totals.accepted / totals.decided) * 100)|round|int ~ "%" if totals.decided else "—" }}</strong> accept rate</div>
+    <div><strong>{{ "%.1f"|format(totals.avg_rating) if totals.avg_rating is not none else "—" }}</strong> avg usefulness ({{ totals.rated }} rated)</div>
+    <div><strong>{{ totals.viewed }}</strong> opened the evidence</div>
+    <div><strong>{{ totals.went }}</strong> went surfing · avg surf <strong>{{ "%.1f"|format(totals.avg_outcome) if totals.avg_outcome is not none else "—" }}</strong>/5</div>
+</div>
+
+<h2 class="h5">Accept rate by confidence shown</h2>
+<p class="source-note">If confidence is calibrated, high-confidence recommendations should be accepted more often than low ones.</p>
+<table class="wave-table readings-table">
+    <thead><tr><th>Confidence</th><th>Shown</th><th>Decided</th><th>Accepted</th><th>Accept rate</th></tr></thead>
+    <tbody>
+    {% for c in totals.by_confidence %}
+        <tr><td>{{ c.confidence or "no recommendation" }}</td><td>{{ c.shown }}</td><td>{{ c.decided }}</td><td>{{ c.accepted }}</td>
+            <td>{{ ((c.accepted / c.decided) * 100)|round|int ~ "%" if c.decided else "—" }}</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+
+<h2 class="h5">Recent recommendations</h2>
+<table class="wave-table readings-table">
+    <thead><tr><th>#</th><th>Shown (UTC)</th><th>Size</th><th>Recommended</th><th>Confidence</th><th>Alternatives</th><th>Decision</th><th>Usefulness</th><th>Evidence opened</th><th>Outcome</th></tr></thead>
+    <tbody>
+    {% for d in rows %}
+        <tr>
+            <td><a href="{{ url_for('decision_detail', decision_id=d.id) }}">{{ d.id }}</a></td>
+            <td>{{ d.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+            <td>{{ (d.criteria_json or {}).get('size', '—') }}{{ ", no wind limit" if (d.criteria_json or {}).get('ignore_wind') }}</td>
+            <td>{{ (d.recommended_verdict ~ " " ~ name(d.recommended_break_id)) if d.recommended_break_id else "none" }}</td>
+            <td>{{ d.recommended_confidence or "—" }}</td>
+            <td><small>{% for a in d.alternatives_json or [] %}{{ a.role }}: {{ name(a.break_id) }}{{ "; " if not loop.last }}{% endfor %}</small></td>
+            <td>{{ d.action or "—" }}{% if d.action == "alternative" %} ({{ name(d.selected_break_id) }}, rank {{ d.selected_rank }}){% endif %}{% if d.comment %}<br><small>“{{ d.comment }}”</small>{% endif %}</td>
+            <td>{{ d.rating ~ "/5" if d.rating else "—" }}</td>
+            <td>{{ "yes" if d.viewed_evidence else "no" }}</td>
+            <td>{% if d.went is sameas true %}went{{ ", " ~ d.outcome_rating ~ "/5" if d.outcome_rating }}{% elif d.went is sameas false %}didn't go{% else %}—{% endif %}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endif %}
+{% endblock %}
