@@ -273,12 +273,30 @@ def _first(values):
     return values[0] if isinstance(values, list) and values else None
 
 
+def hourly_at(hourly, field, when=None):
+    """Value of an Open-Meteo hourly field at the hour of `when` (naive UTC).
+
+    Open-Meteo is asked for local times (timezone=auto) starting at local
+    midnight, so index 0 is midnight, not "now". Falls back to the first
+    value when `when` is missing or outside the returned hours.
+    """
+    values = hourly.get(field) if isinstance(hourly, dict) else None
+    if not isinstance(values, list) or not values:
+        return None
+    if when is not None:
+        hour = when.replace(tzinfo=timezone.utc).astimezone(LOCAL_TZ).strftime("%Y-%m-%dT%H:00")
+        times = hourly.get("time") or []
+        if hour in times and times.index(hour) < len(values):
+            return values[times.index(hour)]
+    return values[0]
+
+
 def _or_na(value, unit=""):
     """Format a possibly-missing number: 5.9 -> '5.9 ft', None -> 'n/a'."""
     return "n/a" if value is None else f"{value}{unit}"
 
 
-def describe_panel_result(key, data):
+def describe_panel_result(key, data, when=None):
     """One readable sentence summarizing what a source returned.
 
     This becomes the reading's description. Missing values are skipped
@@ -287,9 +305,9 @@ def describe_panel_result(key, data):
     try:
         if key == "marine":
             h = data["hourly"]
-            wave = _first(h.get("wave_height"))
-            swell = _first(h.get("swell_wave_height"))
-            period = _first(h.get("swell_wave_period"))
+            wave = hourly_at(h, "wave_height", when)
+            swell = hourly_at(h, "swell_wave_height", when)
+            period = hourly_at(h, "swell_wave_period", when)
             parts = []
             if wave is not None:
                 parts.append(f"wave {wave * 3.28084:.1f} ft")
@@ -300,8 +318,8 @@ def describe_panel_result(key, data):
             return "Next hour: " + ", ".join(parts) if parts else None
         if key == "weather":
             h = data["hourly"]
-            wind = _first(h.get("wind_speed_10m"))
-            temp = _first(h.get("temperature_2m"))
+            wind = hourly_at(h, "wind_speed_10m", when)
+            temp = hourly_at(h, "temperature_2m", when)
             parts = []
             if wind is not None:
                 parts.append(f"wind {wind * 0.539957:.0f} kt")
@@ -404,7 +422,7 @@ def save_panel_snapshot(break_record, panel, now=None):
         external_id = snapshot_external_id(break_record["id"], meta["slug"], now)
         retrieved_at = _parse_iso(result.get("fetched_at")) or now
         title = f"{break_record['name']}: {meta['label']}, {now.strftime('%Y-%m-%d %H:00')} UTC"
-        description = describe_panel_result(key, result.get("data")) or f"Snapshot of {meta['label']}"
+        description = describe_panel_result(key, result.get("data"), retrieved_at) or f"Snapshot of {meta['label']}"
 
         existing = db.session.execute(
             select(Reading).filter_by(source=meta["slug"], external_id=external_id)

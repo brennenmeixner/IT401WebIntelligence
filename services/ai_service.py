@@ -28,7 +28,7 @@ from models.ai_generation import (
 )
 from models.reading import Reading, utc_now
 from services.ai_prompts import (
-    MAX_RECORDS, OUTPUT_SCHEMA, PROMPT_VERSION, SYSTEM_PROMPT, build_context, build_user_prompt,
+    MAX_RECORDS, OUTPUT_SCHEMA, PROMPT_VERSION, SYSTEM_PROMPT, build_context, build_profiles, build_user_prompt,
 )
 from services.ai_validation import validate_output
 from services.search_service import describe_filters, run_search
@@ -102,7 +102,8 @@ def generate_search_summary(args, breaks, api_key, model, session_id=None):
         return GenerationResult(False, "No saved records matched this search, so there is nothing to summarize.", None, 400)
 
     now = utc_now()
-    user_prompt = build_user_prompt(result["query"]["raw"], describe_filters(result["filters"], breaks_by_id), context, now)
+    user_prompt = build_user_prompt(result["query"]["raw"], describe_filters(result["filters"], breaks_by_id), context, now,
+                                    build_profiles(used, breaks_by_id))
     generation = AiGeneration(
         query=result["query"]["raw"][:200],
         filters_json={**result["filters"], "sort": result["sort"]},
