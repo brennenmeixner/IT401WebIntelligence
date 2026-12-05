@@ -1,8 +1,7 @@
-# A5 evaluation of real AI summaries (DRAFT, awaiting Brennen's review)
+# A5 evaluation of real AI summaries
 
-**Status: draft.** Claude drafted these judgments by reading each stored output next
-to the records it was given. Brennen reviews, changes anything he disagrees with,
-and approves them before they go in the README.
+**Status: approved by Brennen (2026-12-05).** Claude drafted these judgments by reading
+each stored output next to the records it was given; Brennen reviewed and approved them.
 
 - Data: the live MySQL database after `flask acquire-all` on 2026-11-28 (174 readings).
 - Queries and the reason for each: `docs/ai_eval_queries.json`. Runner: `scripts/run_ai_eval.py`.

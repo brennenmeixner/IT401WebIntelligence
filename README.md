@@ -225,7 +225,7 @@ Every row has an automated test (`tests/test_decision_support.py`, `tests/test_d
 
 ## Evaluation
 
-> **Draft: these judgments were drafted by Claude and are waiting for Brennen's review and approval.**
+> Judgments drafted by Claude from the stored outputs, reviewed and approved by Brennen (2026-12-05).
 > Full tables: `docs/decision_eval.md`. Reproduce with `python scripts/run_decision_eval.py --summarize`.
 
 **Test plan.** Slide 18's criteria: usefulness, understandability, appropriate trust, decision quality,
@@ -602,7 +602,7 @@ judgment is new information the database didn't contain.
 
 ### Evaluation on real data
 
-> **Draft: these judgments were drafted by Claude and are waiting for Brennen's review and approval.**
+> Judgments drafted by Claude from the stored outputs, reviewed and approved by Brennen (2026-12-05).
 > Full table and notes: `docs/ai_eval_results.md`.
 
 Eight queries (`docs/ai_eval_queries.json`, each with the reason it was chosen) cover a typical break,

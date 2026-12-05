@@ -1,8 +1,8 @@
-# A6 evaluation of decision support (DRAFT, awaiting Brennen's review)
+# A6 evaluation of decision support
 
-**Status: draft.** Claude ran the recommendations on real data and drafted these judgments by reading
-each recommendation next to the stored readings and AI summaries behind it. Brennen reviews, changes
-anything he disagrees with, and approves them. Part 2 (real use) is Brennen's to run.
+**Status: approved by Brennen (2026-12-05).** Claude ran the recommendations on real data and drafted
+these judgments by reading each recommendation next to the stored readings and AI summaries behind it;
+Brennen reviewed and approved them. Part 2 (real use) is Brennen's to run.
 
 - Data: the live MySQL database after `flask acquire-all` on 2026-12-05 ~22:39 UTC (247 readings).
 - AI summaries: one fresh prompt-v4 summary per break (ids 18 to 23), made by
