@@ -250,8 +250,13 @@ Brennen (and other surfers if possible) uses `/decide` for real sessions and rep
    that the buoy wave reading was four days old. The recommendation's confidence is now capped at the AI's.
 3. A four-day-old buoy value looked current in the comparison; its observation time is now shown.
 
-**User interaction (Part 2).** `/decide/history` records every interaction. *No real-use results yet;
-they will be added from `/decide/history` after real sessions, never invented.*
+**User interaction (Part 2, real use).** Brennen used `/decide` on 2026-12-05 (decisions #17 and #18,
+copied from the `decisions` table): the medium-size recommendation (Go County Line) wasn't what he wanted,
+so he **changed the size to big** and got **Go Oil Piers** (medium confidence), **accepted** it, rated it
+**5/5 useful**, and reported **went, surf 4/5**. He decided without opening the evidence links (only the
+explanation and factor table on the page). This shows the whole loop (show → change criteria → decide → rate → outcome)
+working on real data. It is one user and one decision, so it says nothing yet about calibration
+(accept rate by confidence: 1 of 1 at medium). Rows #1 to #16 are test, evaluation and screenshot runs.
 
 **Observed limitations:** equal scores (four breaks at 3) fall back to file order; "Most certain" is weak
 when all options share one confidence; an AI "agrees" can rest on wind alone when the 10-record cap leaves
@@ -268,7 +273,7 @@ Captured from the running app on the real MySQL data (2026-12-05) with headless 
 | ![Comparison](docs/screenshots/a6-comparison.png) | **Comparison view:** all six breaks by verdict, score, waves, buoy (with observation time), period, wind, alerts, AI forecast check, confidence, evidence and data age; the rules under "How this works". |
 | ![Low confidence](docs/screenshots/a6-low-confidence.png) | **Confidence:** recommendation #1 (before any v4 summary existed): low confidence, the reason, and the button to generate the missing AI summary. Medium and low chips also appear in the comparison. |
 | ![Feedback](docs/screenshots/a6-feedback-form.png) | **Feedback interface:** usefulness rating, comment, accept, reject or choose another break. |
-| ![History](docs/screenshots/a6-history.png) | **Decision telemetry:** `/decide/history`: recommendations shown, decisions, accept rate by confidence, evidence opened, outcomes. |
+| ![History](docs/screenshots/a6-history.png) | **Decision telemetry:** `/decide/history` after Brennen's real use: #18 accepted Go Oil Piers, 5/5 useful, went, surf 4/5; totals, accept rate by confidence, evidence opened and outcomes. |
 
 A5 screenshots (`a5-*.png`), A4 (`a4-*.png`) and A3 (`a3-*.png`) remain in `docs/screenshots/`.
 
@@ -316,7 +321,7 @@ Mapped to the NIST AI RMF checklist (slide 19) and the PAIR guidebook (slide 10)
   isn't linked to a break, so it isn't used.
 - No learning yet: telemetry is stored and shown, but nothing adjusts the rules automatically.
 - No time-spent measurement (it needs JavaScript timing) and no "remove a source" control.
-- The evaluation is small and the user test depends on real sessions.
+- The evaluation is small: one real user and one decision so far.
 - From A5: no rate limiting on AI generation; 10 to 15 s per summary.
 
 ## Lessons Learned

@@ -69,8 +69,25 @@ case on real data: County Line, confidence low, with a "Generate an AI summary" 
 Small user test (slide 18): Brennen (and one or two other surfers, if possible) use `/decide` for real
 sessions: accept, reject or pick another break, rate usefulness, and later report whether they went and
 how it was. `/decide/history` then shows the accept rate by confidence level, average usefulness,
-evidence opened and outcomes. **Results go here once they exist; none are invented.**
+evidence opened and outcomes. Rows below are copied from the `decisions` table; none are invented.
+(Rows #1 to #16 are Claude's smoke-test, evaluation and screenshot runs: shown, never decided.)
 
-| Date | Who (no names) | Recommended | Decision | Usefulness | Went / surf rating | Comment |
-|---|---|---|---|---|---|---|
-| | | | | | | |
+| Decision # | Shown (UTC) | Who (no names) | Criteria | Recommended | Decision | Usefulness | Evidence opened | Outcome |
+|---|---|---|---|---|---|---|---|---|
+| 17 | 2026-12-05 23:31:47 | Brennen | medium | Go County Line (score 6, medium) | none (changed criteria) | — | no | — |
+| 18 | 2026-12-05 23:31:56 | Brennen | **big** | Go Oil Piers (score 3, medium) | **accepted** (23:32:09) | **5/5** | no | **went, surf 4/5** (entered 23:32:19) |
+
+**What this shows:**
+- **User control was used:** the first recommendation (#17, medium) wasn't what Brennen wanted, so he
+  changed the size to big and got a different break nine seconds later (#18) instead of rejecting.
+- **The recommendation was accepted, rated useful and led to a good session:** Oil Piers at 5.0 ft,
+  10 s, 4 kt, 1 alert, AI forecast check agrees (summary #22), confidence medium. The outcome (4/5) is
+  one point below the usefulness rating (5/5), which is the kind of gap the outcome field is there to show.
+- **Evidence wasn't opened** (no record links clicked): he decided from the explanation sentence and
+  factor table on the page.
+- **Calibration can't be judged yet:** one decision, at medium confidence (accept rate 1 of 1). High and low
+  have no decisions.
+
+**Limits of this test:** one user (the developer), one decision, entered right after the decision rather
+than after a separate session. It shows the full loop works on real data; it is not evidence that the
+recommendations are reliable in general. More sessions from other surfers are the next step.

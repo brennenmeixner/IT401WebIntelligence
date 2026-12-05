@@ -268,8 +268,8 @@ Each recommendation shown creates one `decisions` row (slide 17's loop):
 | Outcome | went or not, surf rating, outcome time |
 
 ![Decision history](screenshots/a6-history.png)
-*`/decide/history`: recommendations shown, decisions, accept rate by confidence level, evidence opened and
-outcomes. (Taken before any real use; the 15 rows are test and evaluation runs.)*
+*`/decide/history` after real use: decision #18 accepted (Go Oil Piers), 5/5 useful, went, surf 4/5.
+Rows #1 to #16 are test, evaluation and screenshot runs (shown, never decided).*
 
 **How this improves future recommendations:** re-score the wind and size thresholds against what surfers
 accepted, using the exact values they saw (`options_json`); check calibration (high-confidence
@@ -357,8 +357,21 @@ User control and reliability passed (covered by tests).
    reading was four days old. Confidence is now capped at the AI's own.
 3. A four-day-old buoy value looked current, so its observation time is now shown.
 
-**Real use (user test):** decision and outcome telemetry is recorded on `/decide/history`; real-session
-results are added there as they happen, never invented.
+**Real use (user test, 2026-12-05):** copied from the `decisions` table.
+
+| # | Criteria | Recommended | What Brennen did | Usefulness | Outcome |
+|---|---|---|---|---|---|
+| 17 | medium | Go County Line (medium) | changed the size instead of deciding | — | — |
+| 18 | big | Go Oil Piers (medium) | **accepted** | **5/5** | **went, surf 4/5** |
+
+- **User control mattered:** the first recommendation didn't fit what Brennen wanted, so he changed the
+  criteria rather than rejecting, and accepted the re-ranked result nine seconds later.
+- **Decided from the page itself:** he didn't open the evidence links.
+- **Usefulness 5/5 against a surf rating of 4/5:** the kind of gap the separate outcome field exists to
+  capture.
+- **Limits:** one user (the developer) and one decision, with the outcome entered right after deciding.
+  The test shows the full loop works on real data, not that the recommendations are reliable in general,
+  and calibration (accept rate by confidence) needs many more decisions.
 
 **Testing:** 222 automated pytest tests use in-memory SQLite, mocked network calls and a mocked Claude, and
 cover every route and every reliability case.
@@ -391,7 +404,7 @@ Checked against the NIST AI RMF (slide 19) and the Google PAIR guidebook (slide 
 - The A5 summary uses at most 10 records, so its "agrees" can rest on wind alone.
 - Telemetry is stored and shown, but nothing adjusts the rules automatically yet.
 - No rate limiting on AI generation; summaries take 10 to 15 s.
-- The evaluation is small, and real-use data is just starting.
+- The evaluation is small: one real user and one decision so far.
 
 ---
 
