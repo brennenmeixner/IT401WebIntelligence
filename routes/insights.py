@@ -24,6 +24,8 @@ def register_insight_routes(app):
             session_id=search_session_id(),
         )
         flash(outcome.message, "success" if outcome.ok else "alert")
+        if request.form.get("next") == "decide":  # from the decision page: back to a fresh recommendation
+            return redirect(url_for("decide", **{k: request.form[k] for k in ("size", "ignore_wind") if request.form.get(k)}))
         if outcome.generation is not None:
             return redirect(url_for("insight_detail", generation_id=outcome.generation.id))
         return redirect(url_for("search", **search_params_from(request.form)))

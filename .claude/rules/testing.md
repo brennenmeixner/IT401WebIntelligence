@@ -36,5 +36,11 @@
 - An evaluation of real outputs (groundedness, accuracy, usefulness) is a script or a
   documented manual check on real data, never part of pytest.
 
+## What to test for A6 (decision support)
+- `tests/test_decision_support.py` (scoring, confidence rules, alternatives, tradeoffs, telemetry
+  validation) and `tests/test_decide_routes.py` (pages, POST-only actions, same-session rule, every
+  reliability case: no data, single break, DB error, telemetry save failure, AI off).
+- Real-data evaluation (`scripts/run_decision_eval.py`) uses the real DB and is never part of pytest.
+
 ## When a test fails
 Read the failure first. Identify the failing line. Change one thing. Re-run.

@@ -58,6 +58,9 @@ The DB constraint is the second layer of protection if two requests race.
 `search_events` (A4 telemetry, FK `selected_reading_id` → `readings.id`, SET NULL). `ai_generations`
 (A5, migration `4757c99c2536`): one row per AI summary attempt, holding the validated output and
 its telemetry (request, input reading ids, model, prompt version, tokens, latency, status, feedback).
+`decisions` (A6, migration `a7fb9da7b3bd`): one row per recommendation shown on `/decide`: the criteria,
+recommended break/verdict/score/confidence, alternatives, full comparison snapshot, A5 generation ids, then the
+user's action, rating, comment, evidence-opened flag and the outcome (went, surf rating).
 
 ## CRUD
 Create (`db.session.add` + commit), Read (select/order/`db.session.get`),

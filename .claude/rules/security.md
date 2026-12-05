@@ -40,6 +40,9 @@ Check the diff for: real keys or credentials, `.env`, `.venv/`, SSH keys,
 - Telemetry stores no PII; `session_id` is a random UUID in the session cookie.
 - Recording a result click on a GET is a documented exception to "state changes
   are POST": telemetry only, and only for an event owned by the same session.
+  A6 uses the same exception for `/decide` (logs the recommendation shown, then
+  redirects so a reload doesn't log twice) and for evidence clicks. Decisions,
+  undo and outcomes are POST + CSRF and only for the same session.
 
 ## Intelligence / LLM calls (A5)
 - `ANTHROPIC_API_KEY` only from `.env` via `config.py`; a missing key turns the feature off
