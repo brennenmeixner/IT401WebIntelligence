@@ -97,6 +97,7 @@ def _measurements(newest):
         "wind_kt": (_round(wind_kmh * KM_H_TO_KT, 0), weather) if wind_kmh is not None else (None, None),
         "alerts": ((len(alerts.data_json) if isinstance(alerts.data_json, list) else 0), alerts) if alerts else (None, None),
         "buoy_ft": (latest.get("wave_height_ft"), buoy) if latest else (None, None),
+        "buoy_time": latest.get("time_utc") if latest else None,
     }
 
 
@@ -284,6 +285,7 @@ def build_option(break_record, criteria, now):
         "factors": factors,
         "buoy_ft": values["buoy_ft"][0],
         "buoy_reading_id": values["buoy_ft"][1].id if values["buoy_ft"][1] else None,
+        "buoy_time": values["buoy_time"],  # the observation's own time; the feed can lag by days
         "summary": summary,
         "data_age_h": age_h,
         "evidence_count": len(evidence),

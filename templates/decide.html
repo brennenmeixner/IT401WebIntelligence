@@ -116,7 +116,7 @@
         </tbody>
     </table>
     <p class="source-note">Verdict: score 3 or more = Go, 0 to 2 = Wait, below 0 = Skip.
-        Buoy observed: {{ p.buoy_ft ~ " ft" if p.buoy_ft is not none else "not in records" }} ({{ evidence(p.buoy_reading_id) }}).
+        Buoy observed: {{ p.buoy_ft ~ " ft" if p.buoy_ft is not none else "not in records" }}{{ " at " ~ p.buoy_time if p.buoy_time }} ({{ evidence(p.buoy_reading_id) }}).
         Break profile ({{ p.orientation }}-facing): {{ p.profile }}</p>
 
     <h3 class="h5">What the AI summary says</h3>
@@ -233,7 +233,7 @@
             <td>{% if o.verdict %}<span class="verdict-chip {{ verdict_class[o.verdict] }}">{{ o.verdict }}</span>{% else %}no verdict{% endif %}</td>
             <td>{{ o.score if o.score is not none else "—" }}</td>
             <td>{{ fval(o, "wave") }}</td>
-            <td>{{ o.buoy_ft ~ " ft" if o.buoy_ft is not none else "—" }}</td>
+            <td>{{ o.buoy_ft ~ " ft" if o.buoy_ft is not none else "—" }}{% if o.buoy_time %}<br><small>at {{ o.buoy_time }}</small>{% endif %}</td>
             <td>{{ fval(o, "period") }}</td>
             <td>{{ fval(o, "wind") }}</td>
             <td>{{ fval(o, "alerts") }}</td>

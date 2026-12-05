@@ -29,6 +29,7 @@ def test_decide_shows_recommendation_alternatives_and_comparison(client, db, dat
     assert "Why this was recommended" in html and "3.3 ft is inside your 2-6 ft range" in html
     assert "Runner-up" in html and "more wind (22 kt vs 5 kt)" in html
     assert "Compare all breaks" in html and "confidence: low" in html
+    assert "at 2026-01-01T00:20Z" in html                     # buoy value shows its own observation time
     assert "AI summaries are off" in html                      # TestConfig has no API key
     assert f"/decide/{decision_id}/evidence/" in html           # evidence links are tracked
     assert "Accept: surf South Jetty" in html
