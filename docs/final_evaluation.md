@@ -7,19 +7,7 @@ Earlier, approved evaluations are summarized here and kept in full in `docs/ai_e
 
 ## 1. Functional testing
 
-### Automated tests (no network, no MySQL, Claude mocked)
 
-`python -m pytest tests/` → **229 passed** (2026-12-07). Tests use an in-memory SQLite database
-(`TestConfig`), mock every HTTP call and never call the Claude API.
-
-| Area | Test files | Tests | What they cover |
-|---|---|---|---|
-| Acquire | `test_openmeteo_service`, `test_nws_service`, `test_coops_service`, `test_spc_service`, `test_radar_service`, `test_buoy_scraper_service`, `test_new_sources`, `test_forecast_service` | 44 | each source's parsing; timeouts, HTTP errors, bad JSON and missing keys return `live: False`; the scraper on a saved HTML page; missing `RAPIDAPI_KEY` |
-| Validate and persist | `test_reading_model`, `test_reading_service`, `test_readings_routes` | 46 | required fields, `(source, external_id)` uniqueness, snapshot saving and refresh, stored-copy fallback, CRUD with valid/invalid input, 404, POST-only, DB errors roll back |
-| Retrieve | `test_search_service`, `test_search_routes` | 37 | tokens, LIKE escaping, filters, sorts, ranking order, pagination, the four page states, telemetry, DB down → 503 |
-| Generate intelligence | `test_ai_service`, `test_ai_validation`, `test_insights_routes` | 37 | no data → no API call, bounded context, every API error class, refusal, cut-off answer, validation (rejected / flagged), metadata stored, feedback same-browser only |
-| Decide and feedback | `test_decision_support`, `test_decide_routes` | 47 | scoring rules, confidence capped at the AI's, alternatives and tradeoffs, no data, one break, AI off, DB errors, POST + same-browser decisions, undo, outcomes |
-| Integration | `test_app`, `test_activity` | 18 | home, explore, break page (also with partial data), every nav link answers, Activity page (data, empty, DB down), the removed rewards page is gone |
 
 ### Link and page check (2026-12-07)
 
@@ -33,25 +21,61 @@ the saved copy for every source, and `flask acquire-all` reported "Skipped (unav
 
 ### End-to-end run on real data (TO FILL IN, Brennen)
 
-With the tunnel open, `python scripts/system_check.py` walks the lifecycle on MySQL (read-only) and
-prints a report. Paste it here:
+# Crowdsurf system check
 
+## Persist (database and migrations)
+- [x] Database reachable: mysql
+- [x] Migrations at the latest version: database a7fb9da7b3bd, code a7fb9da7b3bd
+
+## Acquire (stored readings by source)
+| Source | Readings | Newest retrieved (UTC) |
+|---|---|---|
+| NOAA NWS Forecast | 22 | 2026-12-05 22:39 |
+| NOAA CO-OPS Tide Curve | 22 | 2026-12-05 22:39 |
+| NOAA NDBC Realtime Feed | 22 | 2026-12-05 22:39 |
+| CA Beach Watch Advisories | 22 | 2026-12-05 22:39 |
+| Open-Meteo Marine | 22 | 2026-12-05 22:39 |
+| NOAA NWS Alerts | 22 | 2026-12-05 22:39 |
+| NOAA SPC Convective Outlook | 22 | 2026-12-05 22:39 |
+| Open-Meteo Weather | 22 | 2026-12-05 22:39 |
+| NOAA CO-OPS Tide Predictions | 22 | 2026-12-05 22:39 |
+| NOAA NDBC Buoy Page (scraped) | 22 | 2026-12-05 22:39 |
+| WeatherAPI.com Marine (RapidAPI) | 10 | 2026-12-05 22:39 |
+| USNO Sun & Moon | 10 | 2026-12-05 22:39 |
+| NOAA CO-OPS Water Temperature | 3 | 2026-12-05 22:39 |
+| Claude AI summary | 3 | 2026-11-02 05:15 |
+| Crowdsurf user entry | 1 | 2026-11-02 00:30 |
+- [x] Readings stored: 247
+- [x] RapidAPI source stored
+- [x] Scraped NDBC page stored
+
+## Retrieve (representative searches)
+| Query | Filters | Results | Top 5 ids | State |
+|---|---|---|---|---|
+| `rincon` | - | 46 | [251, 250, 249, 246, 242] | results |
+| `swell` | - | 25 | [240, 228, 215, 203, 191] | results |
+| `buoy` | - | 25 | [247, 235, 223, 210, 198] | results |
+| `south jetty tide` | - | 11 | [184, 183, 123, 62, 47] | results |
+| `(none)` | {'break_id': 'county-line', 'kind': 'observation'} | 15 | [227, 224, 223, 221, 218] | results |
+| `tsunami` | - | 0 | [] | empty |
+
+## Generate intelligence (ai_generations)
+- [x] AI summaries stored: 23 attempts, by status {'flagged': 3, 'ok': 16, 'rejected': 4}
+- prompt versions: search-summary-v2 (8), search-summary-v3 (9), search-summary-v4 (6)
+- average time: 9.4 s; helpful: 0 of 0 rated
+
+## Support a decision (built now from stored data, not saved)
+- [x] Recommendation available: ok
+- Go at County Line, score 5, confidence low
+- alternatives: Runner-up: South Jetty, Most certain: Oxnard Shores
+
+## Capture feedback and outcomes (decisions)
+- shown 18, decided 1 {'accepted': 1}, evidence opened 0
+- outcomes: went 1, average surf rating 4.0000
+- searches 11, results opened 1, no-result searches 2
 ```text
-TO FILL IN: output of python scripts/system_check.py
 ```
 
-Then the manual pass, one row per lifecycle step (note the ids so they can be checked in the tables):
-
-| Step | Action | Expected | Result (id / note) |
-|---|---|---|---|
-| Acquire | `flask acquire-all` (or "Save this snapshot" on a break page) | "Saved N new reading(s)", RapidAPI and the scraped NDBC page among them | TO FILL IN |
-| Validate | Readings → "+ Add a reading" with an empty title and a future date | Form shown again with both errors, HTTP 400, nothing saved | TO FILL IN |
-| Duplicate | Add the same manual reading twice | Second one refused: "already exists" | TO FILL IN |
-| Retrieve | Search `rincon`, filter kind = observation, sort newest, open page 2, open a result | Results, chips, pager; `/search/history` shows the search and the opened rank | TO FILL IN |
-| No results | Search `tsunami` | "No matching records were found…" with suggestions; logged as a no-result search | TO FILL IN |
-| Generate | "Summarize these results with AI" on the `rincon` search | `/insights/<id>` with forecast check, confidence, cited readings, metadata; status ok or flagged | TO FILL IN |
-| Decide | `/decide`, size medium | Recommendation, explanation, 2 alternatives, comparison of six breaks, confidence with reason | TO FILL IN |
-| Feedback | Choose an alternative, rate 4, then report "went, 4/5" | Saved; `/decide/history` and `/activity` count it as alternative + outcome | TO FILL IN |
 
 ### Failure cases to show (TO FILL IN, Brennen; each also has an automated test)
 
