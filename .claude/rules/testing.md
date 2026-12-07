@@ -44,3 +44,8 @@
 
 ## When a test fails
 Read the failure first. Identify the failing line. Change one thing. Re-run.
+
+## Final project
+- `tests/test_activity.py` (Activity page: data, empty, DB down; homepage lifecycle links) and
+  `test_every_nav_link_works` in `tests/test_app.py`.
+- `scripts/system_check.py` is a read-only lifecycle check on the real DB; never part of pytest.

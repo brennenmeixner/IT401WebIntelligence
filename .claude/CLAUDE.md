@@ -122,7 +122,11 @@ his SSH key or open the tunnel yourself.
 6. **A6 (in progress on `brennenmeixner-it401-a6`):** `/decide` decision support (Go / Wait / Skip from
    stated rules over stored readings + the A5 summary per break, alternatives, comparison, confidence
    capped at the AI's own, `decisions` telemetry + outcomes). Prompt v4 adds break profiles.
-7. **Final project:** integration, evaluation, README, recorded presentation.
+7. **Final project (in progress on `brennenmeixner-it401-a6`):** integration and cleanup done (rewards mock-up
+   removed, homepage lifecycle guide, `/activity` telemetry overview, next-step links, debugger opt-in via
+   `FLASK_DEBUG`), `scripts/system_check.py`, final README, `docs/final_evaluation.md`,
+   `docs/user_evaluation.md` (Brennen runs 2+ test users; no PII), `docs/presentation_outline.md`.
+   Still Brennen's: system check + screenshots with the tunnel, the user tests, the recording.
 
 If asked to build something from a later step, say which step it belongs to and
 confirm with Brennen first.
