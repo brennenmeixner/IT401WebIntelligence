@@ -17,30 +17,31 @@
     <div class="page-head-meta">
         <a href="{{ url_for('search', q=g.query, **(g.filters_json or {})) }}" class="button hollow">Back to this search</a>
         <a href="{{ url_for('insights') }}" class="button hollow">All AI summaries</a>
+        <a href="{{ url_for('decide') }}" class="button">Use it to decide &rarr;</a>
     </div>
 </div>
 
 {% if g.output_json %}
 {% set out = g.output_json %}
 <div class="ai-summary-box">
-    <p class="source-credit">Generated {{ g.created_at.strftime('%Y-%m-%d %H:%M') }} UTC from {{ g.input_reading_ids|length }} saved records &middot; forecast check: <strong>{{ out.forecast_check|replace('_', ' ') }}</strong> &middot; confidence: <strong>{{ out.confidence }}</strong></p>
+    <p class="source-credit">Generated {{ g.created_at.strftime('%Y-%m-%d %H:%M') }} UTC from {{ g.input_reading_ids|length }} saved readings &middot; forecast check: <strong>{{ out.forecast_check|replace('_', ' ') }}</strong> &middot; confidence: <strong>{{ out.confidence }}</strong></p>
     <p class="ai-summary-text">{{ out.summary }}</p>
     <h2 class="h5">Key points</h2>
     <ul>
         {% for p in out.key_points %}
         <li>{{ p.point }}
-            <small>(records {% for rid in p.supporting_ids %}<a href="{{ url_for('reading_detail', reading_id=rid) }}">#{{ rid }}</a>{{ ", " if not loop.last }}{% endfor %})</small>
+            <small>(readings {% for rid in p.supporting_ids %}<a href="{{ url_for('reading_detail', reading_id=rid) }}">#{{ rid }}</a>{{ ", " if not loop.last }}{% endfor %})</small>
         </li>
         {% endfor %}
     </ul>
     {% if out.missing_information %}
-    <h2 class="h5">Not in the records</h2>
+    <h2 class="h5">Not in the saved readings</h2>
     <ul>{% for m in out.missing_information %}<li>{{ m }}</li>{% endfor %}</ul>
     {% endif %}
     {% if g.status == "flagged" %}
     <p class="source-note"><span class="stored-chip">Check:</span> {{ g.validation_errors|join(' ') }}. Compare with the records below.</p>
     {% endif %}
-    <p class="source-note">AI-generated from the saved records below only. It describes conditions; the decision is yours.</p>
+    <p class="source-note">AI-generated from the saved readings below only. It describes conditions; the decision is yours.</p>
 
     {% if own %}
     <form method="post" action="{{ url_for('insight_feedback', generation_id=g.id) }}" class="inline-form">

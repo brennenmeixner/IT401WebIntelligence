@@ -253,7 +253,7 @@ def _explain(option):
         parts.append("For it: " + " ".join(pro))
     if con:
         parts.append("Against it: " + " ".join(con))
-    parts.append(f"Based on {option['evidence_count']} stored record(s)"
+    parts.append(f"Based on {option['evidence_count']} saved reading(s)"
                  + (f" and AI summary #{option['summary']['generation_id']}." if option["summary"] else ", with no recent AI summary."))
     parts.append(f"Confidence {option['confidence']} because {'; '.join(option['confidence_reasons'])}.")
     return " ".join(parts)

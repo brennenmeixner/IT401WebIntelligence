@@ -22,13 +22,14 @@
             </div>
             <div class="top-bar-right">
                 <ul class="menu site-nav">
-                    <li><a href="{{ url_for('index') }}" class="nav-link{% if request.endpoint == 'index' %} nav-link-active{% endif %}">Home</a></li>
-                    <li><a href="{{ url_for('explore') }}" class="nav-link{% if request.endpoint == 'explore' %} nav-link-active{% endif %}">Explore</a></li>
-                    <li><a href="{{ url_for('search') }}" class="nav-link{% if request.endpoint and request.endpoint.startswith('search') %} nav-link-active{% endif %}">Search</a></li>
-                    <li><a href="{{ url_for('decide') }}" class="nav-link{% if request.endpoint and request.endpoint.startswith('decision') or request.endpoint == 'decide' %} nav-link-active{% endif %}">Decide</a></li>
-                    <li><a href="{{ url_for('insights') }}" class="nav-link{% if request.endpoint and request.endpoint.startswith('insight') %} nav-link-active{% endif %}">AI summaries</a></li>
-                    <li><a href="{{ url_for('readings_list') }}" class="nav-link{% if request.endpoint and request.endpoint.startswith('reading') %} nav-link-active{% endif %}">Readings{% set n = reading_count() %}{% if n is not none %} <span class="nav-count">{{ n }}</span>{% endif %}</a></li>
-                    <li><a href="{{ url_for('rewards') }}" class="nav-link{% if request.endpoint == 'rewards' %} nav-link-active{% endif %}">Rewards</a></li>
+                    {% set ep = request.endpoint or "" %}
+                    <li><a href="{{ url_for('index') }}" class="nav-link{% if ep == 'index' %} nav-link-active{% endif %}">Home</a></li>
+                    <li><a href="{{ url_for('explore') }}" class="nav-link{% if ep in ('explore', 'break_detail') %} nav-link-active{% endif %}">Explore</a></li>
+                    <li><a href="{{ url_for('readings_list') }}" class="nav-link{% if ep.startswith('reading') %} nav-link-active{% endif %}">Readings{% set n = reading_count() %}{% if n is not none %} <span class="nav-count">{{ n }}</span>{% endif %}</a></li>
+                    <li><a href="{{ url_for('search') }}" class="nav-link{% if ep.startswith('search') %} nav-link-active{% endif %}">Search</a></li>
+                    <li><a href="{{ url_for('insights') }}" class="nav-link{% if ep.startswith('insight') %} nav-link-active{% endif %}">AI summaries</a></li>
+                    <li><a href="{{ url_for('decide') }}" class="nav-link{% if ep.startswith('decision') or ep == 'decide' %} nav-link-active{% endif %}">Decide</a></li>
+                    <li><a href="{{ url_for('activity') }}" class="nav-link{% if ep == 'activity' %} nav-link-active{% endif %}">Activity</a></li>
                 </ul>
             </div>
         </div>
@@ -47,7 +48,7 @@
         <div class="grid-container">
             <div class="grid-x grid-margin-x align-justify">
                 <span>© 2026 Crowdsurf · Brennen Meixner</span>
-                <span>{% block footer_right %}built by Brennen Meixner{% endblock %}</span>
+                <span>{% block footer_right %}Data: NOAA (NWS, NDBC, CO-OPS, SPC), Open-Meteo, USNO, RainViewer, CA Beach Watch, WeatherAPI.com via RapidAPI · AI summaries by Claude (Anthropic) · not a safety service{% endblock %}</span>
             </div>
         </div>
     </footer>

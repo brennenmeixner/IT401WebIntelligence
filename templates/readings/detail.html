@@ -15,6 +15,7 @@
     </div>
     <div class="page-head-meta">
         <a href="{{ url_for('readings_list') }}" class="button hollow">&larr; All readings</a>
+        {% if reading.break_id in breaks %}<a href="{{ url_for('search', break_id=reading.break_id, sort='newest') }}" class="button hollow">Search {{ breaks[reading.break_id].name }} readings</a>{% endif %}
     </div>
 </div>
 

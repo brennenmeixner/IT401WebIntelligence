@@ -85,7 +85,7 @@
 <section class="decide-primary">
     <p class="decide-label">Recommendation</p>
     <h2 class="decide-headline"><span class="verdict-chip {{ verdict_class[p.verdict] }}">{{ p.verdict }}</span> {{ p.name }}</h2>
-    <p>{{ confidence_chip(p) }} <span class="source-note">Score {{ p.score }} · {{ p.evidence_count }} supporting records · readings {{ p.data_age_h }} h old</span></p>
+    <p>{{ confidence_chip(p) }} <span class="source-note">Score {{ p.score }} · {{ p.evidence_count }} supporting readings · readings {{ p.data_age_h }} h old</span></p>
 
     {% if p.confidence in ("low", "unknown") %}
     <div class="callout warning" role="status">
@@ -106,7 +106,7 @@
         {% for f in p.factors %}
             <tr class="factor-{{ f.status }}">
                 <td>{{ f.label }}</td>
-                <td>{{ f.value ~ (" " ~ f.unit if f.unit) if f.value is not none else "not in records" }}</td>
+                <td>{{ f.value ~ (" " ~ f.unit if f.unit) if f.value is not none else "not in saved readings" }}</td>
                 <td>{{ f.rule }}</td>
                 <td><span class="factor-mark">{{ status_mark[f.status] }}</span> {{ f.note }}</td>
                 <td>{{ "%+d"|format(f.points) }}</td>
@@ -116,7 +116,7 @@
         </tbody>
     </table>
     <p class="source-note">Verdict: score 3 or more = Go, 0 to 2 = Wait, below 0 = Skip.
-        Buoy observed: {{ p.buoy_ft ~ " ft" if p.buoy_ft is not none else "not in records" }}{{ " at " ~ p.buoy_time if p.buoy_time }} ({{ evidence(p.buoy_reading_id) }}).
+        Buoy observed: {{ p.buoy_ft ~ " ft" if p.buoy_ft is not none else "not in saved readings" }}{{ " at " ~ p.buoy_time if p.buoy_time }} ({{ evidence(p.buoy_reading_id) }}).
         Break profile ({{ p.orientation }}-facing): {{ p.profile }}</p>
 
     <h3 class="h5">What the AI summary says</h3>
@@ -130,7 +130,7 @@
             <li>{{ kp.point }} <small>(records {% for rid in kp.supporting_ids %}{{ evidence(rid) }}{{ ", " if not loop.last }}{% endfor %})</small></li>
         {% endfor %}
         </ul>
-        {% if p.summary.missing_information %}<p class="source-note">Not in the records: {{ p.summary.missing_information|join('; ') }}</p>{% endif %}
+        {% if p.summary.missing_information %}<p class="source-note">Not in the saved readings: {{ p.summary.missing_information|join('; ') }}</p>{% endif %}
     </div>
     {% else %}
     <p class="source-note">No AI summary of {{ p.name }} from the last 24 hours, so the forecast check is missing and confidence is low.

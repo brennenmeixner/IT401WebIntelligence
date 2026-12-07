@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}Activity — Crowdsurf{% endblock %}
+
+{% macro unavailable(what) %}<p class="source-note">{{ what }} is temporarily unavailable (the database couldn't be reached).</p>{% endmacro %}
+{% macro pct(part, whole) %}{{ ((part / whole) * 100)|round|int ~ "%" if whole else "—" }}{% endmacro %}
+
+{% block content %}
+<div class="page-head">
+    <div class="page-head-copy">
+        <h1 class="display-h1 display-h1-md">Activity</h1>
+        <p class="body-copy body-copy-sm">
+            What Crowdsurf has recorded at each step, in one place. <strong>Interactions</strong> are things people
+            did in the app; <strong>outcomes</strong> are what happened because of them. No personal data:
+            each browser only gets a random id.
+        </p>
+    </div>
+</div>
+
+{% set r = overview.readings %}
+{% set s = overview.searches %}
+{% set a = overview.ai %}
+{% set d = overview.decisions %}
+
+<section class="activity-grid">
+    <div class="activity-card">
+        <p class="value-eyebrow">1 · ACQUIRE &amp; PERSIST</p>
+        <h2 class="h5">Stored readings</h2>
+        {% if r is none %}{{ unavailable("Reading data") }}{% else %}
+        <div class="decide-stats">
+            <div><strong>{{ r.total }}</strong> readings in MySQL</div>
+            <div>newest retrieved <strong>{{ r.newest.strftime('%Y-%m-%d %H:%M') ~ " UTC" if r.newest else "—" }}</strong></div>
+        </div>
+        {% if r.by_source %}
+        <table class="wave-table readings-table">
+            <thead><tr><th>Source</th><th>Readings</th><th>Newest (UTC)</th></tr></thead>
+            <tbody>
+            {% for row in r.by_source %}
+                <tr><td><a href="{{ url_for('readings_list', source=row.source) }}">{{ source_labels.get(row.source, row.source) }}</a></td>
+                    <td>{{ row.count }}</td><td>{{ row.newest.strftime('%Y-%m-%d %H:%M') if row.newest else "—" }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% else %}<p class="source-note">Nothing saved yet. Open a break from <a href="{{ url_for('explore') }}">Explore</a> and click "Save this snapshot".</p>{% endif %}
+        {% endif %}
+    </div>
+
+    <div class="activity-card">
+        <p class="value-eyebrow">2 · RETRIEVE</p>
+        <h2 class="h5">Searches</h2>
+        {% if s is none %}{{ unavailable("Search telemetry") }}{% else %}
+        <div class="decide-stats">
+            <div><strong>{{ s.searches }}</strong> searches <span class="kind-chip">interaction</span></div>
+            <div><strong>{{ s.selected }}</strong> results opened ({{ pct(s.selected, s.searches) }}) <span class="kind-chip">interaction</span></div>
+            <div><strong>{{ s.no_result }}</strong> searches with no results ({{ pct(s.no_result, s.searches) }})</div>
+        </div>
+        <p><a href="{{ url_for('search_history') }}" class="button hollow small">Search history</a></p>
+        {% endif %}
+    </div>
+
+    <div class="activity-card">
+        <p class="value-eyebrow">3 · GENERATE INTELLIGENCE</p>
+        <h2 class="h5">AI summaries</h2>
+        {% if a is none %}{{ unavailable("AI telemetry") }}{% else %}
+        <div class="decide-stats">
+            <div><strong>{{ a.attempts }}</strong> summaries requested <span class="kind-chip">interaction</span></div>
+            <div><strong>{{ a.shown }}</strong> shown ({{ a.by_status.get('ok', 0) }} ok, {{ a.by_status.get('flagged', 0) }} flagged)</div>
+            <div><strong>{{ a.not_shown }}</strong> not shown ({{ a.by_status.get('rejected', 0) }} rejected by validation, {{ a.by_status.get('failed', 0) }} API errors)</div>
+            <div>average time <strong>{{ "%.1f s"|format(a.avg_latency_ms / 1000) if a.avg_latency_ms is not none else "—" }}</strong></div>
+            <div><strong>{{ a.helpful }}</strong> of {{ a.rated }} rated helpful <span class="kind-chip kind-observation">outcome</span></div>
+        </div>
+        <p><a href="{{ url_for('insights') }}" class="button hollow small">All AI summaries</a></p>
+        {% endif %}
+    </div>
+
+    <div class="activity-card">
+        <p class="value-eyebrow">4 · SUPPORT A DECISION &amp; CAPTURE FEEDBACK</p>
+        <h2 class="h5">Recommendations</h2>
+        {% if d is none %}{{ unavailable("Decision telemetry") }}{% else %}
+        <div class="decide-stats">
+            <div><strong>{{ d.total }}</strong> recommendations shown <span class="kind-chip">interaction</span></div>
+            <div><strong>{{ d.viewed }}</strong> with the evidence opened <span class="kind-chip">interaction</span></div>
+            <div><strong>{{ d.by_action.get('accepted', 0) }}</strong> accepted · <strong>{{ d.by_action.get('alternative', 0) }}</strong> alternative chosen · <strong>{{ d.by_action.get('rejected', 0) }}</strong> rejected <span class="kind-chip">interaction</span></div>
+            <div>accept rate <strong>{{ pct(d.accepted, d.decided) }}</strong> · usefulness <strong>{{ "%.1f"|format(d.avg_rating) if d.avg_rating is not none else "—" }}</strong>/5 ({{ d.rated }} rated)</div>
+            <div><strong>{{ d.went }}</strong> went surfing · surf rated <strong>{{ "%.1f"|format(d.avg_outcome) if d.avg_outcome is not none else "—" }}</strong>/5 <span class="kind-chip kind-observation">outcome</span></div>
+        </div>
+        <p><a href="{{ url_for('decision_history') }}" class="button hollow small">Decision history</a></p>
+        {% endif %}
+    </div>
+</section>
+
+<p class="source-note">
+    Interaction vs. outcome: opening a result, accepting a recommendation or rating it "useful" says how people
+    used the app. Whether they went and how good the surf was says whether the recommendation was right.
+    Only the outcome can show that a recommendation was correct.
+</p>
+{% endblock %}

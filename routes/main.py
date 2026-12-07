@@ -1,10 +1,11 @@
 from flask import abort, current_app, flash, redirect, render_template, request, url_for
 
+from services.activity_service import activity_overview
 from services.ai_service import latest_generation
 from services.breaks_service import ALL_REGIONS, ANY_WIND, filter_breaks, find_break, load_breaks
 from services.forecast_service import build_break_panel
 from services.reading_service import count_readings, save_panel_snapshot, stored_fallbacks
-from services.rewards_service import compute_statement
+from services.source_registry import SOURCE_LABELS
 
 REGIONS = [ALL_REGIONS, "Ventura County", "Santa Barbara County"]
 WINDS = [ANY_WIND, "Offshore", "Onshore", "Cross-shore", "Glassy"]
@@ -30,7 +31,12 @@ def _fetch_panel(break_record):
 def register_routes(app):
     @app.route("/")
     def index():
-        return render_template("index.html")
+        # The homepage walks through the lifecycle; the counts show each step has data.
+        return render_template("index.html", overview=activity_overview())
+
+    @app.route("/activity")
+    def activity():
+        return render_template("activity.html", overview=activity_overview(), source_labels=SOURCE_LABELS)
 
     @app.route("/explore")
     def explore():
@@ -61,11 +67,6 @@ def register_routes(app):
             filter_summary="  ·  ".join(active_filters),
             has_filters=bool(active_filters),
         )
-
-    @app.route("/rewards")
-    def rewards():
-        statement = compute_statement()
-        return render_template("rewards.html", statement=statement)
 
     @app.route("/break/<break_id>")
     def break_detail(break_id):
