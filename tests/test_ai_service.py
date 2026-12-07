@@ -206,3 +206,10 @@ def test_feedback_only_from_the_same_session(db, south_jetty, saved, monkeypatch
     assert not ai_service.record_feedback(gid, True, "someone-else")
     assert ai_service.record_feedback(gid, True, "sid")
     assert db.session.get(AiGeneration, gid).helpful is True
+
+
+def test_prompt_states_a_point_limit_under_the_validator_cap():
+    # v4 never stated the limit, so a long key point got the answer rejected.
+    from services.ai_prompts import SYSTEM_PROMPT
+    from services.ai_validation import MAX_POINT_CHARS
+    assert "each at most 250 characters" in SYSTEM_PROMPT and 250 < MAX_POINT_CHARS

@@ -174,7 +174,7 @@ def test_break_profile_goes_into_the_prompt(db, south_jetty, fake_panel):
     assert text.count("<break_profile ") == 1                 # one per break, not per record
     assert 'faces="SW"' in text and "&lt;b&gt;" in text and "&amp;" in text
     assert build_profiles(used, {}) == ""
-    assert PROMPT_VERSION == "search-summary-v4"
+    assert PROMPT_VERSION == "search-summary-v5"
 
 
 # --- telemetry -------------------------------------------------------------

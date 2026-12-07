@@ -289,7 +289,7 @@ refusal fallback. Generating costs money and writes a row, so it is a **POST wit
 
 ## Prompt and Context Strategy
 
-`services/ai_prompts.py`, versioned (`PROMPT_VERSION = "search-summary-v4"`) and stored with every output.
+`services/ai_prompts.py`, versioned (`PROMPT_VERSION = "search-summary-v5"`) and stored with every output.
 
 - **Instructions and evidence are separate.** The system prompt holds the rules; the user prompt holds
   the request (search words, filters, current time) and the evidence as quoted data:
