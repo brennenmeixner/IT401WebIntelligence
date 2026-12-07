@@ -71,7 +71,9 @@ class Config:
 
 
 class DevelopmentConfig(Config):
-    DEBUG = True
+    # The Werkzeug debugger shows tracebacks (and a console) in the browser,
+    # so it is off unless FLASK_DEBUG=1 is set on purpose while coding.
+    DEBUG = os.environ.get("FLASK_DEBUG", "0") == "1"
 
 
 class ProductionConfig(Config):
