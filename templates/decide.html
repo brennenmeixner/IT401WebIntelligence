@@ -1,0 +1,260 @@
+{% extends "base.html" %}
+
+{% block title %}Where should I surf? — Crowdsurf{% endblock %}
+
+{% set verdict_class = {"Go": "verdict-go", "Wait": "verdict-wait", "Skip": "verdict-skip"} %}
+{% set status_mark = {"pass": "✓", "fail": "✗", "mixed": "~", "missing": "?", "ignored": "–"} %}
+{% set criteria = result.criteria or {} %}
+{% set by_id = {} %}{% for o in result.options %}{% set _ = by_id.update({o.break_id: o}) %}{% endfor %}
+
+{% macro evidence(rid) -%}
+{%- if rid -%}<a href="{{ url_for('decision_evidence', decision_id=d.id, reading_id=rid) if d else url_for('reading_detail', reading_id=rid) }}">#{{ rid }}</a>{%- else -%}—{%- endif -%}
+{%- endmacro %}
+
+{% macro fval(o, key) -%}
+{%- for f in o.factors if f.key == key -%}{{ f.value ~ (" " ~ f.unit if f.unit) if f.value is not none else "—" }}{%- endfor -%}
+{%- endmacro %}
+
+{% macro confidence_chip(o) -%}
+<span class="kind-chip confidence-{{ o.confidence }}">confidence: {{ o.confidence }}</span>
+{%- endmacro %}
+
+{% macro summarize_button(o, label) -%}
+<form method="post" action="{{ url_for('summarize_search') }}" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="break_id" value="{{ o.break_id }}">
+    <input type="hidden" name="sort" value="newest">
+    <input type="hidden" name="next" value="decide">
+    <input type="hidden" name="size" value="{{ criteria.size }}">
+    {% if criteria.ignore_wind %}<input type="hidden" name="ignore_wind" value="1">{% endif %}
+    <button type="submit" class="button tiny secondary">{{ label }}</button>
+</form>
+{%- endmacro %}
+
+{% block content %}
+<div class="page-head">
+    <div class="page-head-copy">
+        <h1 class="display-h1 display-h1-md">Where should I surf?</h1>
+        <p class="body-copy body-copy-sm">
+            One recommendation, two alternatives and a side-by-side comparison of all six breaks, built from
+            saved readings and the AI summaries of each break. Crowdsurf explains; you decide.
+        </p>
+    </div>
+    <div class="page-head-meta">
+        <a href="{{ url_for('decision_history') }}" class="button hollow">Decision history</a>
+    </div>
+</div>
+
+<form method="get" action="{{ url_for('decide') }}" class="readings-filter decide-criteria">
+    <div class="readings-filter-row">
+        <label>What size do you want?
+            <select name="size">
+                {% for name, rng in sizes.items() %}
+                <option value="{{ name }}"{% if criteria.size == name %} selected{% endif %}>{{ name }} ({{ rng[0]|int }}-{{ rng[1]|int }} ft)</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label class="decide-check"><input type="checkbox" name="ignore_wind" value="1"{% if criteria.ignore_wind %} checked{% endif %}> Ignore the wind limit (strong wind won't count against a break)</label>
+        <div class="readings-filter-actions"><button type="submit" class="button">Update recommendation</button></div>
+    </div>
+    {% if d %}<p class="source-note">Shown {{ d.created_at.strftime('%Y-%m-%d %H:%M') }} UTC (recommendation #{{ d.id }}). Updating builds a new one from the latest saved data.</p>{% endif %}
+</form>
+
+{% if not ai_enabled %}
+<div class="callout secondary" role="status">
+    <strong>AI summaries are off</strong> (no API key). Recommendations still work from the measured readings,
+    but without an AI summary every confidence is <strong>low</strong>.
+</div>
+{% endif %}
+
+{% if result.state == "error" %}
+<div class="empty-state">
+    <p class="empty-title">Recommendations are temporarily unavailable.</p>
+    <p class="empty-copy">The database couldn't be reached. Please try again in a minute.</p>
+</div>
+{% elif result.state == "no_data" %}
+<div class="empty-state">
+    <p class="empty-title">No recommendation available.</p>
+    <p class="empty-copy">There are no wave or wind readings from the last 48 hours for any break.
+        Open a <a href="{{ url_for('explore') }}">break page</a> and save a snapshot, then come back.</p>
+</div>
+{% else %}
+{% set p = result.primary %}
+
+{# ---------- Primary recommendation ---------- #}
+<section class="decide-primary">
+    <p class="decide-label">Recommendation</p>
+    <h2 class="decide-headline"><span class="verdict-chip {{ verdict_class[p.verdict] }}">{{ p.verdict }}</span> {{ p.name }}</h2>
+    <p>{{ confidence_chip(p) }} <span class="source-note">Score {{ p.score }} · {{ p.evidence_count }} supporting readings · readings {{ p.data_age_h }} h old</span></p>
+
+    {% if p.confidence in ("low", "unknown") %}
+    <div class="callout warning" role="status">
+        <strong>Low confidence.</strong> Treat this as a rough pointer, not an answer: {{ p.confidence_reasons|join('; ') }}.
+        {% if not p.summary and ai_enabled %}{{ summarize_button(p, "Generate an AI summary for " ~ p.name) }}{% endif %}
+    </div>
+    {% endif %}
+    {% if p.verdict == "Skip" %}
+    <p class="callout alert" role="status">No break looks worth it right now. This is the least bad option.</p>
+    {% endif %}
+
+    <h3 class="h5">Why this was recommended</h3>
+    <p>{{ p.explanation }}</p>
+
+    <table class="wave-table readings-table decide-factors">
+        <thead><tr><th>Factor</th><th>Value</th><th>Rule</th><th>Result</th><th>Points</th><th>Evidence</th></tr></thead>
+        <tbody>
+        {% for f in p.factors %}
+            <tr class="factor-{{ f.status }}">
+                <td>{{ f.label }}</td>
+                <td>{{ f.value ~ (" " ~ f.unit if f.unit) if f.value is not none else "not in saved readings" }}</td>
+                <td>{{ f.rule }}</td>
+                <td><span class="factor-mark">{{ status_mark[f.status] }}</span> {{ f.note }}</td>
+                <td>{{ "%+d"|format(f.points) }}</td>
+                <td>{% if f.generation_id %}<a href="{{ url_for('insight_detail', generation_id=f.generation_id) }}">AI #{{ f.generation_id }}</a>{% else %}{{ evidence(f.reading_id) }}{% endif %}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    <p class="source-note">Verdict: score 3 or more = Go, 0 to 2 = Wait, below 0 = Skip.
+        Buoy observed: {{ p.buoy_ft ~ " ft" if p.buoy_ft is not none else "not in saved readings" }}{{ " at " ~ p.buoy_time if p.buoy_time }} ({{ evidence(p.buoy_reading_id) }}).
+        Break profile ({{ p.orientation }}-facing): {{ p.profile }}</p>
+
+    <h3 class="h5">What the AI summary says</h3>
+    {% if p.summary %}
+    <div class="ai-summary-box">
+        <p class="source-credit">AI summary <a href="{{ url_for('insight_detail', generation_id=p.summary.generation_id) }}">#{{ p.summary.generation_id }}</a>
+            ({{ p.summary.created_at }} UTC) · forecast check: <strong>{{ p.summary.forecast_check|replace('_', ' ') }}</strong> · AI confidence: <strong>{{ p.summary.confidence }}</strong></p>
+        <p class="ai-summary-text">{{ p.summary.summary }}</p>
+        <ul>
+        {% for kp in p.summary.key_points %}
+            <li>{{ kp.point }} <small>(records {% for rid in kp.supporting_ids %}{{ evidence(rid) }}{{ ", " if not loop.last }}{% endfor %})</small></li>
+        {% endfor %}
+        </ul>
+        {% if p.summary.missing_information %}<p class="source-note">Not in the saved readings: {{ p.summary.missing_information|join('; ') }}</p>{% endif %}
+    </div>
+    {% else %}
+    <p class="source-note">No AI summary of {{ p.name }} from the last 24 hours, so the forecast check is missing and confidence is low.
+        {% if ai_enabled %}{{ summarize_button(p, "Generate one (about 10 s)") }}{% endif %}</p>
+    {% endif %}
+
+    {# ---------- The user's decision ---------- #}
+    {% if d and own %}
+    <div class="decide-feedback">
+    {% if d.action %}
+        <h3 class="h5">Your decision</h3>
+        <p>You <strong>{{ {"accepted": "accepted the recommendation", "rejected": "rejected the recommendation", "alternative": "chose an alternative"}[d.action] }}</strong>{% if d.selected_break_id %}: {{ by_id[d.selected_break_id].name if d.selected_break_id in by_id else d.selected_break_id }}{% endif %}.
+            {% if d.rating %}Usefulness {{ d.rating }}/5.{% endif %} {% if d.comment %}“{{ d.comment }}”{% endif %}</p>
+        <form method="post" action="{{ url_for('decision_undo', decision_id=d.id) }}" class="inline-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="button tiny hollow">Undo / change my decision</button>
+        </form>
+        {% if d.action != "rejected" %}
+        <form method="post" action="{{ url_for('decision_outcome', decision_id=d.id) }}" class="decide-outcome">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <p><strong>After your session:</strong> did you go, and how was it?
+            {% if d.outcome_at %}<em>Saved: {{ "went" if d.went else "didn't go" }}{{ ", surf " ~ d.outcome_rating ~ "/5" if d.outcome_rating }}.</em>{% endif %}</p>
+            <label class="inline-form"><input type="radio" name="went" value="yes"{% if d.went %} checked{% endif %}> I went</label>
+            <label class="inline-form"><input type="radio" name="went" value="no"{% if d.went is sameas false %} checked{% endif %}> I didn't go</label>
+            <label class="inline-form">How was the surf?
+                <select name="outcome_rating"><option value="">(skip)</option>{% for n in range(1, 6) %}<option value="{{ n }}"{% if d.outcome_rating == n %} selected{% endif %}>{{ n }}</option>{% endfor %}</select>
+            </label>
+            <button type="submit" class="button tiny">Save outcome</button>
+        </form>
+        {% endif %}
+    {% else %}
+        <h3 class="h5">Your decision</h3>
+        <form method="post" action="{{ url_for('decision_record', decision_id=d.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="readings-filter-row">
+                <label>How useful was this recommendation? (optional)
+                    <select name="rating"><option value="">(skip)</option>{% for n in range(1, 6) %}<option value="{{ n }}">{{ n }}{{ " (not useful)" if n == 1 }}{{ " (very useful)" if n == 5 }}</option>{% endfor %}</select>
+                </label>
+                <label>Comment (optional, no names or contact details)
+                    <textarea name="comment" maxlength="500" rows="2"></textarea>
+                </label>
+            </div>
+            <div class="decide-actions">
+                <button type="submit" name="action" value="accepted" class="button success">Accept: surf {{ p.name }}</button>
+                <button type="submit" name="action" value="rejected" class="button alert hollow">Reject</button>
+                {% if result.options|selectattr("verdict")|list|length > 1 %}
+                <span class="decide-or">or pick another break:</span>
+                <select name="selected_break_id" aria-label="Another break">
+                    {% for o in result.options if o.verdict and o.break_id != p.break_id %}<option value="{{ o.break_id }}">{{ o.name }} ({{ o.verdict }})</option>{% endfor %}
+                </select>
+                <button type="submit" name="action" value="alternative" class="button hollow">Choose this break instead</button>
+                {% endif %}
+            </div>
+        </form>
+    {% endif %}
+    </div>
+    {% endif %}
+</section>
+
+{# ---------- Alternatives ---------- #}
+<h2 class="h4">Alternatives</h2>
+{% if result.alternatives %}
+<p class="source-note">Runner-up = the next-highest ranked break. Most certain = the remaining break with the highest confidence (ties go to the higher score). Tradeoffs are compared with {{ p.name }}.</p>
+<div class="decide-alternatives">
+{% for a in result.alternatives %}{% set o = by_id[a.break_id] %}
+    <div class="decide-alt">
+        <p class="decide-label">{{ a.role }}</p>
+        <h3 class="h5"><span class="verdict-chip {{ verdict_class[o.verdict] }}">{{ o.verdict }}</span> {{ o.name }}</h3>
+        <p>{{ confidence_chip(o) }} <span class="source-note">score {{ o.score }}</span></p>
+        <p class="source-note">{{ a.why }}</p>
+        {% if a.pros %}<p><strong>Better:</strong> {{ a.pros|join('; ') }}</p>{% endif %}
+        {% if a.cons %}<p><strong>Worse:</strong> {{ a.cons|join('; ') }}</p>{% endif %}
+        <details><summary>Why {{ o.verdict }}?</summary><p>{{ o.explanation }}</p></details>
+        {% if d and own and not d.action %}
+        <form method="post" action="{{ url_for('decision_record', decision_id=d.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="selected_break_id" value="{{ o.break_id }}">
+            <button type="submit" name="action" value="alternative" class="button tiny hollow">Choose {{ o.name }} instead</button>
+        </form>
+        {% endif %}
+    </div>
+{% endfor %}
+</div>
+{% else %}
+<p class="callout secondary">Only one break has recent readings, so there is nothing to compare it with yet.</p>
+{% endif %}
+
+{# ---------- Comparison ---------- #}
+<h2 class="h4">Compare all breaks</h2>
+<table class="wave-table readings-table decide-compare">
+    <thead><tr>
+        <th>#</th><th>Break</th><th>Verdict</th><th>Score</th><th>Waves (forecast)</th><th>Buoy (observed)</th>
+        <th>Period</th><th>Wind</th><th>Alerts</th><th>Forecast check (AI)</th><th>Confidence</th><th>Evidence</th><th>Data age</th>
+    </tr></thead>
+    <tbody>
+    {% for o in result.options %}
+        <tr{% if p and o.break_id == p.break_id %} class="decide-row-primary"{% endif %}>
+            <td>{{ o.rank or "—" }}</td>
+            <td><a href="{{ url_for('break_detail', break_id=o.break_id) }}">{{ o.name }}</a></td>
+            <td>{% if o.verdict %}<span class="verdict-chip {{ verdict_class[o.verdict] }}">{{ o.verdict }}</span>{% else %}no verdict{% endif %}</td>
+            <td>{{ o.score if o.score is not none else "—" }}</td>
+            <td>{{ fval(o, "wave") }}</td>
+            <td>{{ o.buoy_ft ~ " ft" if o.buoy_ft is not none else "—" }}{% if o.buoy_time %}<br><small>at {{ o.buoy_time }}</small>{% endif %}</td>
+            <td>{{ fval(o, "period") }}</td>
+            <td>{{ fval(o, "wind") }}</td>
+            <td>{{ fval(o, "alerts") }}</td>
+            <td>{% if o.summary %}{{ o.summary.forecast_check|replace('_', ' ') }}{% elif ai_enabled %}{{ summarize_button(o, "Summarize") }}{% else %}—{% endif %}</td>
+            <td>{{ confidence_chip(o) }}</td>
+            <td>{{ o.evidence_count }} records</td>
+            <td>{{ o.data_age_h ~ " h" if o.data_age_h is not none else "—" }}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+
+<h2 class="h4">How this works</h2>
+<ul class="source-note">
+    <li><strong>Score:</strong> waves in your size range +2 (else −2), swell period 10 s or more +1 (else −1), wind 12 kt or less +2 (else −2),
+        an active NWS alert −3, AI forecast check agrees +1 / disagrees −1. A missing reading scores 0 and is shown as missing.
+        With "ignore the wind limit", wind over 12 kt scores 0 instead of −2. Equal scores keep the breaks.json order.</li>
+    <li><strong>Confidence</strong> describes the evidence, not the surf. High: an AI summary from the last 24 h that itself has high confidence, the forecast agrees with the buoy,
+        readings 3 h old or less, nothing missing. Low: no recent AI summary, AI confidence low, forecast and buoy disagree, readings over 12 h old, or 2+ factors missing.
+        Unknown: no wave or wind readings (no verdict). Otherwise medium.</li>
+    <li>Rincon and South Jetty share one buoy, and the wave and wind values are model forecasts for each break's coordinates. Check the water yourself; conditions change fast.</li>
+</ul>
+{% endif %}
+{% endblock %}

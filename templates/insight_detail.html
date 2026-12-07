@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}AI summary #{{ g.id }} — Crowdsurf{% endblock %}
+
+{% set status_class = {"ok": "kind-observation", "flagged": "kind-note", "rejected": "kind-summary", "failed": "kind-summary"} %}
+
+{% block content %}
+<div class="page-head">
+    <div class="page-head-copy">
+        <h1 class="display-h1 display-h1-md">AI summary #{{ g.id }}</h1>
+        <p class="body-copy body-copy-sm">
+            Search: <strong>{{ g.query or "(filters only)" }}</strong>
+            {% for k, v in (g.filters_json or {}).items() %}<span class="filter-chip">{{ k }}={{ breaks[v].name if k == 'break_id' and v in breaks else v }}</span> {% endfor %}
+            &middot; <span class="kind-chip {{ status_class.get(g.status, '') }}">{{ g.status }}</span>
+        </p>
+    </div>
+    <div class="page-head-meta">
+        <a href="{{ url_for('search', q=g.query, **(g.filters_json or {})) }}" class="button hollow">Back to this search</a>
+        <a href="{{ url_for('insights') }}" class="button hollow">All AI summaries</a>
+        <a href="{{ url_for('decide') }}" class="button">Use it to decide &rarr;</a>
+    </div>
+</div>
+
+{% if g.output_json %}
+{% set out = g.output_json %}
+<div class="ai-summary-box">
+    <p class="source-credit">Generated {{ g.created_at.strftime('%Y-%m-%d %H:%M') }} UTC from {{ g.input_reading_ids|length }} saved readings &middot; forecast check: <strong>{{ out.forecast_check|replace('_', ' ') }}</strong> &middot; confidence: <strong>{{ out.confidence }}</strong></p>
+    <p class="ai-summary-text">{{ out.summary }}</p>
+    <h2 class="h5">Key points</h2>
+    <ul>
+        {% for p in out.key_points %}
+        <li>{{ p.point }}
+            <small>(readings {% for rid in p.supporting_ids %}<a href="{{ url_for('reading_detail', reading_id=rid) }}">#{{ rid }}</a>{{ ", " if not loop.last }}{% endfor %})</small>
+        </li>
+        {% endfor %}
+    </ul>
+    {% if out.missing_information %}
+    <h2 class="h5">Not in the saved readings</h2>
+    <ul>{% for m in out.missing_information %}<li>{{ m }}</li>{% endfor %}</ul>
+    {% endif %}
+    {% if g.status == "flagged" %}
+    <p class="source-note"><span class="stored-chip">Check:</span> {{ g.validation_errors|join(' ') }}. Compare with the records below.</p>
+    {% endif %}
+    <p class="source-note">AI-generated from the saved readings below only. It describes conditions; the decision is yours.</p>
+
+    {% if own %}
+    <form method="post" action="{{ url_for('insight_feedback', generation_id=g.id) }}" class="inline-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        Was this summary helpful?
+        <button type="submit" name="helpful" value="yes" class="button tiny{% if g.helpful is sameas true %} success{% else %} hollow{% endif %}">Yes</button>
+        <button type="submit" name="helpful" value="no" class="button tiny{% if g.helpful is sameas false %} alert{% else %} hollow{% endif %}">No</button>
+    </form>
+    {% endif %}
+</div>
+{% else %}
+<div class="callout alert" role="status">
+    <strong>No summary is shown for this attempt.</strong>
+    {% if g.status == "rejected" %}Claude's answer failed validation:
+    <ul>{% for e in g.validation_errors or [] %}<li>{{ e }}</li>{% endfor %}</ul>
+    {% else %}The generation failed ({{ g.error_type or "unknown error" }}).{% endif %}
+    The records that matched the search are listed below, so you can read them directly.
+</div>
+{% endif %}
+
+<h2 class="h4">Records sent to the model</h2>
+<p class="source-note">The top {{ g.input_reading_ids|length }} search results (at most {{ max_records }}), in ranked order. Nothing else was sent.</p>
+<table class="wave-table readings-table">
+    <thead><tr><th>Id</th><th>Reading</th><th>Break</th><th>Source</th><th>Kind</th><th>Retrieved (UTC)</th></tr></thead>
+    <tbody>
+    {% for r in records %}
+        {% if r %}
+        <tr>
+            <td>#{{ r.id }}</td>
+            <td><a href="{{ url_for('reading_detail', reading_id=r.id) }}">{{ r.title }}</a><br><small>{{ r.description or "No description." }}</small></td>
+            <td>{{ breaks[r.break_id].name if r.break_id in breaks else r.break_id }}</td>
+            <td>{{ source_labels.get(r.source, r.source) }}</td>
+            <td><span class="kind-chip kind-{{ r.kind }}">{{ r.kind }}</span></td>
+            <td>{{ r.retrieved_at.strftime('%Y-%m-%d %H:%M') }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6"><em>This reading has since been deleted.</em></td></tr>
+        {% endif %}
+    {% endfor %}
+    </tbody>
+</table>
+
+<h2 class="h4">Generation metadata</h2>
+<dl class="reading-meta">
+    <dt>Model</dt><dd>requested {{ g.model_requested or "—" }} · served {{ g.model_served or "—" }}</dd>
+    <dt>Prompt version</dt><dd>{{ g.prompt_version }}</dd>
+    <dt>Request settings</dt><dd>{% for k, v in (g.params_json or {}).items() %}{{ k }}={{ v }}{{ ", " if not loop.last }}{% endfor %}</dd>
+    <dt>Tokens</dt><dd>{{ g.input_tokens or "—" }} in · {{ g.output_tokens or "—" }} out</dd>
+    <dt>Processing time</dt><dd>{{ g.latency_ms ~ " ms" if g.latency_ms is not none else "—" }}</dd>
+    <dt>Request id</dt><dd>{{ g.request_id or "—" }}</dd>
+    <dt>Feedback</dt><dd>{{ "helpful" if g.helpful is sameas true else "not helpful" if g.helpful is sameas false else "not rated" }}</dd>
+</dl>
+
+<h2 class="h4">Structured output (validated JSON)</h2>
+<pre class="raw-json raw-json-full">{{ g.output_json|tojson(indent=2) if g.output_json else "null (nothing passed validation)" }}</pre>
+{% endblock %}

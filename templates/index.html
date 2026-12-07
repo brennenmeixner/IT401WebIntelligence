@@ -3,37 +3,52 @@
 {% block title %}Crowdsurf — crowd-verified surf forecasting{% endblock %}
 
 {% block content %}
-<section class="hero">
-    <div class="hero-copy">
+<section class="hero grid-x grid-margin-x align-middle">
+    <div class="hero-copy cell small-12 medium-7">
         <div class="eyebrow"><span class="eyebrow-rule"></span>CROWD-VERIFIED SURF FORECASTING</div>
         <h1 class="display-h1">The buoy says<br>four feet.<br><span class="accent-red">Ask the water.</span></h1>
-        <p class="body-copy">Crowdsurf pulls free public marine data — NOAA buoys, marine forecasts, tides, wind — for a specific surf break and shows it plainly, no paywall. It then layers in short eyewitness reports from surfers standing on the sand. Same swell, every spot breaks differently, and only people at the beach can see that.</p>
+        <p class="body-copy">Surf forecasts are model output, and what you find at the beach often differs. Crowdsurf collects live forecasts and real buoy observations for six Ventura and Santa Barbara county breaks, saves them, lets you search them, has AI check the forecast against the buoys, and then helps you pick a break: <strong>Go, Wait or Skip</strong>, with the evidence, two alternatives and how sure it is. You make the call.</p>
         <div class="hero-cta">
-            <a href="{{ url_for('explore') }}" class="btn-cta">Explore the breaks<span class="btn-cta-arrow">→</span></a>
+            <a href="{{ url_for('decide') }}" class="btn-cta">Where should I surf?<span class="btn-cta-arrow">→</span></a>
+            <a href="{{ url_for('explore') }}" class="btn-clear">Explore the breaks</a>
         </div>
         <div class="byline">
             <div class="byline-badge">B</div>
             <span class="byline-name">Brennen Meixner</span>
         </div>
     </div>
-    <div class="hero-media">
+    <div class="hero-media cell small-12 medium-5">
         <img src="{{ url_for('static', filename='crowdsurflogo.png') }}" alt="Crowdsurf — a crowded wave, hand-inked" class="hero-img">
         <div class="hero-caption">FIG. 1 — every forecast is a crowd. we ask it.</div>
     </div>
 </section>
 
-<section class="value-row">
-    <div class="value-cell">
-        <span class="value-eyebrow" style="color:#1f6fd0">01 — RAW PUBLIC DATA</span>
-        <p class="value-copy">Buoy readings, swell, wind and tide, sourced directly and shown unfiltered. Free on day one.</p>
+<section class="lifecycle">
+    <div class="eyebrow"><span class="eyebrow-rule"></span>HOW CROWDSURF WORKS</div>
+    <ol class="lifecycle-steps">
+        <li><span class="lifecycle-n">1</span><strong>Acquire</strong>
+            <span>Open a break on <a href="{{ url_for('explore') }}">Explore</a> to see 13 live sources and the scraped NOAA buoy page. Sources that are down fall back to their last saved copy.</span></li>
+        <li><span class="lifecycle-n">2</span><strong>Validate &amp; persist</strong>
+            <span>"Save this snapshot" checks every value and stores it in MySQL with its source, URL and time. Duplicates are skipped. Add your own notes under <a href="{{ url_for('readings_list') }}">Readings</a>.</span></li>
+        <li><span class="lifecycle-n">3</span><strong>Retrieve</strong>
+            <span><a href="{{ url_for('search') }}">Search</a> saved readings by keyword, break, source, kind and date, ranked by relevance.</span></li>
+        <li><span class="lifecycle-n">4</span><strong>Generate intelligence</strong>
+            <span>"Summarize with AI" sends the top results to Claude, checks the answer against the readings and stores it as an <a href="{{ url_for('insights') }}">AI summary</a>.</span></li>
+        <li><span class="lifecycle-n">5</span><strong>Support a decision</strong>
+            <span><a href="{{ url_for('decide') }}">Decide</a> turns readings and summaries into Go / Wait / Skip for every break, with evidence, alternatives and confidence.</span></li>
+        <li><span class="lifecycle-n">6</span><strong>Feedback &amp; evaluate</strong>
+            <span>Accept, reject or pick another break, rate it, and later say how the surf was. <a href="{{ url_for('activity') }}">Activity</a> shows what was recorded.</span></li>
+    </ol>
+    {% set r = overview.readings %}{% set s = overview.searches %}{% set a = overview.ai %}{% set d = overview.decisions %}
+    {% if r is not none %}
+    <div class="stat-row">
+        <div class="stat"><span class="stat-val">{{ r.total }}</span><span class="stat-label">READINGS SAVED</span></div>
+        {% if s is not none %}<div class="stat"><span class="stat-val">{{ s.searches }}</span><span class="stat-label">SEARCHES</span></div>{% endif %}
+        {% if a is not none %}<div class="stat"><span class="stat-val">{{ a.shown }}</span><span class="stat-label">AI SUMMARIES</span></div>{% endif %}
+        {% if d is not none %}<div class="stat"><span class="stat-val">{{ d.total }}</span><span class="stat-label">RECOMMENDATIONS</span></div>
+        <div class="stat"><span class="stat-val accent-green">{{ d.went }}</span><span class="stat-label">SESSIONS REPORTED</span></div>{% endif %}
     </div>
-    <div class="value-cell">
-        <span class="value-eyebrow" style="color:#1f8a3c">02 — AT THE BEACH</span>
-        <p class="value-copy">Short survey answers from surfers checking the spot right now. Planned for a later module.</p>
-    </div>
-    <div class="value-cell">
-        <span class="value-eyebrow" style="color:#c8281c">03 — AGENT FORECAST</span>
-        <p class="value-copy">Model data reconciled against what people report, into one per-break call: worth paddling out?</p>
-    </div>
+    {% endif %}
+    <p class="fine-print">Planned next: short reports from surfers at the beach (wave size, quality, wind, crowd), so the forecast can be checked against people as well as buoys. Check the water yourself; conditions change fast.</p>
 </section>
 {% endblock %}
